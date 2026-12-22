@@ -550,6 +550,7 @@ class UsageOverlayService : Service() {
 
         view.removeAllViews()
         view.orientation = LinearLayout.HORIZONTAL
+        view.layoutDirection = View.LAYOUT_DIRECTION_LTR
         view.gravity = Gravity.CENTER
         view.setPadding(dp(12), dp(8), dp(12), dp(8))
         view.setBackgroundColor(android.graphics.Color.TRANSPARENT)
