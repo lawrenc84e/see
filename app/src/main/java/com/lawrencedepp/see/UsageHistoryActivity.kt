@@ -1,10 +1,12 @@
 package com.lawrencedepp.see
 
+import android.app.AlertDialog
 import android.app.DatePickerDialog
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.Gravity
+import android.widget.Button
 import android.widget.Button
 import android.widget.EditText
 import android.widget.ImageView
@@ -26,6 +28,8 @@ class UsageHistoryActivity : ComponentActivity() {
     private var selectedDay = Calendar.getInstance()
     private var rows: List<DailyUsageRow> = emptyList()
     private var previousTotal = 0L
+    private var periodStartKey = ""
+    private var periodEndKey = ""
     private var periodMode = 0
     private val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US)
     private val displayDate = SimpleDateFormat("d MMM yyyy", Locale.getDefault())
@@ -71,6 +75,19 @@ class UsageHistoryActivity : ComponentActivity() {
             setOnClickListener { chooseDate() }
         }
         root.addView(dateButton)
+        root.addView(Button(this).apply {
+            text = "حذف سجل هذه الفترة"
+            setOnClickListener {
+                AlertDialog.Builder(this@UsageHistoryActivity)
+                    .setTitle("حذف السجل؟")
+                    .setMessage("سيتم حذف بيانات الفترة المعروضة فقط.")
+                    .setNegativeButton("إلغاء", null)
+                    .setPositiveButton("حذف") { _, _ ->
+                        database.deleteRange(periodStartKey, periodEndKey)
+                        loadPeriod()
+                    }.show()
+            }
+        })
         search = EditText(this).apply {
             hint = "ابحث عن تطبيق"
             textSize = 15f
@@ -139,7 +156,9 @@ class UsageHistoryActivity : ComponentActivity() {
                 previousEnd.timeInMillis = previousStart.timeInMillis
             }
         }
-        rows = database.readRange(dateFormat.format(start.time), dateFormat.format(end.time))
+        periodStartKey = dateFormat.format(start.time)
+        periodEndKey = dateFormat.format(end.time)
+        rows = database.readRange(periodStartKey, periodEndKey)
         previousTotal = database.readRange(
             dateFormat.format(previousStart.time),
             dateFormat.format(previousEnd.time)
