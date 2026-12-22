@@ -298,6 +298,11 @@ class UsageOverlayService : Service() {
             lastUsed[activePackage] = midnight
             firstUsed[activePackage] = midnight
         }
+        mediaCheckpoints.keys.toList().forEach { pkg ->
+            addToRecency(pkg)
+            lastUsed[pkg] = midnight
+            firstUsed[pkg] = midnight
+        }
         foregroundSince = if (activePackage != null) midnight else 0L
         foregroundSinceElapsed = if (activePackage != null) midnightElapsed else 0L
         storedDay = key
