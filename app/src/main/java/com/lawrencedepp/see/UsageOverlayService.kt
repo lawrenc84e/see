@@ -10,6 +10,7 @@ import android.app.usage.UsageStatsManager
 import android.content.Context
 import android.content.Intent
 import android.graphics.PixelFormat
+import android.graphics.Typeface
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
@@ -23,6 +24,7 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.app.NotificationCompat
+import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -380,6 +382,7 @@ class UsageOverlayService : Service() {
             }
             item.addView(TextView(this).apply {
                 text = label
+                typeface = overlayTypeface(overlayPrefs.getString("font_name", "sans-serif") ?: "sans-serif")
                 textSize = 11f
                 setTextColor(textColor)
                 alpha = textAlpha
@@ -399,6 +402,15 @@ class UsageOverlayService : Service() {
             params.y = (yFraction.coerceIn(0f, 1f) * resources.displayMetrics.heightPixels - view.height / 2f).toInt().coerceIn(0, (resources.displayMetrics.heightPixels - view.height).coerceAtLeast(0))
             try { wm.updateViewLayout(view, params) } catch (_: Exception) { }
         }
+    }
+
+
+    private fun overlayTypeface(name: String): Typeface = try {
+        val file = File(File(filesDir, "fonts"), name)
+        if (name.startsWith("custom_") && file.exists()) Typeface.createFromFile(file)
+        else Typeface.create(name, Typeface.NORMAL)
+    } catch (_: Exception) {
+        Typeface.DEFAULT
     }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
