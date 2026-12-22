@@ -89,6 +89,10 @@ class UsageDatabase(context: Context) : SQLiteOpenHelper(context, "see_usage.db"
         writableDatabase.delete("daily_usage", "package_name = ?", arrayOf(packageName))
     }
 
+    fun deleteRange(startDay: String, endDay: String) {
+        writableDatabase.delete("daily_usage", "day_key BETWEEN ? AND ?", arrayOf(startDay, endDay))
+    }
+
     fun deleteBefore(dayKey: String) {
         writableDatabase.delete("daily_usage", "day_key < ?", arrayOf(dayKey))
     }
