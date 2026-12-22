@@ -108,11 +108,11 @@ class MainActivity : ComponentActivity() {
             setPadding(0, dp(6), 0, dp(22))
         })
 
-        addPermissionCard(content, "🔔", SeeText.t(this, "إشعارات الخدمة", "Service notifications"), hasNotificationPermission())
-        addPermissionCard(content, "📊", SeeText.t(this, "إحصاءات الاستخدام", "Usage access"), hasUsageAccess())
-        addPermissionCard(content, "◫", SeeText.t(this, "الظهور فوق التطبيقات", "Display over other apps"), Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(this))
-        addPermissionCard(content, "♫", SeeText.t(this, "رصد تشغيل الوسائط بالخلفية", "Background media detection"), hasMediaAccess())
-        addPermissionCard(content, "☎", SeeText.t(this, "حالة المكالمات", "Call-state access"), hasPhoneStatePermission())
+        addPermissionCard(content, "🔔", SeeText.t(this, "إشعارات الخدمة", "Service notifications"), SeeText.t(this, "لإظهار حالة عمل See في الخلفية.", "Shows that See is running in the background."), hasNotificationPermission())
+        addPermissionCard(content, "📊", SeeText.t(this, "إحصاءات الاستخدام", "Usage access"), SeeText.t(this, "لرصد التطبيقات النشطة وحساب مدة استخدامها.", "Detects active apps and measures their usage time."), hasUsageAccess())
+        addPermissionCard(content, "◫", SeeText.t(this, "الظهور فوق التطبيقات", "Display over other apps"), SeeText.t(this, "لعرض الشريط العائم فوق التطبيقات والشاشة الرئيسية.", "Displays the floating bar over apps and the home screen."), Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(this))
+        addPermissionCard(content, "♫", SeeText.t(this, "رصد تشغيل الوسائط بالخلفية", "Background media detection"), SeeText.t(this, "لرصد تشغيل الموسيقى والوسائط فعلياً في الخلفية.", "Detects actual music and media playback in the background."), hasMediaAccess())
+        addPermissionCard(content, "☎", SeeText.t(this, "حالة المكالمات", "Call-state access"), SeeText.t(this, "لإخفاء الشريط تلقائياً أثناء المكالمات.", "Automatically hides the overlay during phone calls."), hasPhoneStatePermission())
 
         when {
             !hasNotificationPermission() -> addActionButton(content, SeeText.t(this@MainActivity, "السماح بإشعار الخدمة", "Allow service notification")) { requestNextPermissionIfNeeded() }
@@ -147,7 +147,7 @@ class MainActivity : ComponentActivity() {
     }
 
 
-    private fun addPermissionCard(parent: LinearLayout, symbol: String, label: String, granted: Boolean) {
+    private fun addPermissionCard(parent: LinearLayout, symbol: String, label: String, description: String, granted: Boolean) {
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -165,7 +165,7 @@ class MainActivity : ComponentActivity() {
             gravity = Gravity.CENTER
         }, LinearLayout.LayoutParams(dp(42), dp(42)))
         card.addView(TextView(this).apply {
-            text = label + "\n" + SeeText.t(this@MainActivity, if (granted) "مفعّلة" else "مطلوبة", if (granted) "Granted" else "Required")
+            text = label + "\n" + SeeText.t(this@MainActivity, if (granted) "مفعّلة" else "مطلوبة", if (granted) "Granted" else "Required") + "\n" + description
             textSize = 14f
             setTextColor(Color.WHITE)
             setPadding(dp(12), 0, dp(8), 0)
