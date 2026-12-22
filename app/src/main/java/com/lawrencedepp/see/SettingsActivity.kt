@@ -4,7 +4,13 @@ import android.app.AlertDialog
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
+import android.graphics.Color
+import android.view.Gravity
+import android.view.MotionEvent
+import android.view.View
 import android.widget.EditText
+import android.widget.FrameLayout
+import android.widget.SeekBar
 import android.widget.LinearLayout
 import android.widget.RadioButton
 import android.widget.RadioGroup
@@ -22,6 +28,10 @@ class SettingsActivity : ComponentActivity() {
     private lateinit var appList: LinearLayout
     private lateinit var appSearch: EditText
     private var installedApps = emptyList<Pair<String, String>>()
+    private var previewFrame: FrameLayout? = null
+    private var previewBar: LinearLayout? = null
+    private var previewX = 0.5f
+    private var previewY = 0.10f
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -55,6 +65,111 @@ class SettingsActivity : ComponentActivity() {
             setOnCheckedChangeListener { _, checked ->
                 prefs.edit().putBoolean("auto_start", checked).apply()
             }
+        })
+
+        addSection(body, "مظهر الشريط العائم")
+        addSlider(body, "شفافية الأيقونات", "icon_alpha", 100, 100, "٪")
+        addSlider(body, "شفافية نص المدد", "text_alpha", 100, 100, "٪")
+        addSlider(body, "المسافة بين الأيقونات", "item_gap", 48, 16, "dp")
+        addSlider(body, "ظل نص المدد", "text_shadow", 10, 2, "")
+        val textColors = RadioGroup(this).apply { orientation = RadioGroup.VERTICAL }
+        textColors.addView(RadioButton(this).apply { id = 0; text = "تلقائي (أبيض مع ظل)" })
+        textColors.addView(RadioButton(this).apply { id = 1; text = "أبيض" })
+        textColors.addView(RadioButton(this).apply { id = 2; text = "أسود" })
+        textColors.addView(RadioButton(this).apply { id = 3; text = "بنفسجي" })
+        textColors.check(prefs.getInt("text_color_choice", 0))
+        textColors.setOnCheckedChangeListener { _, choice ->
+            val color = when (choice) {
+                2 -> Color.BLACK
+                3 -> Color.rgb(174, 132, 255)
+                else -> Color.WHITE
+            }
+            getSharedPreferences("overlay_settings", MODE_PRIVATE).edit()
+                .putInt("text_color", color).putInt("text_color_choice", choice).apply()
+        }
+        body.addView(textColors)
+
+        addSection(body, "موضع الشريط")
+        val preview = FrameLayout(this).apply {
+            setBackgroundColor(Color.rgb(38, 34, 57))
+            layoutParams = LinearLayout.LayoutParams(-1, dp(280))
+        }
+        previewFrame = preview
+        val guides = intArrayOf(10, 50, 90)
+        guides.forEach { percent ->
+            val vertical = View(this).apply { setBackgroundColor(0x55FFFFFF) }
+            preview.addView(vertical, FrameLayout.LayoutParams(dp(1), -1).apply {
+                gravity = Gravity.TOP or Gravity.START
+                leftMargin = dp(280) * percent / 100
+            })
+            val horizontal = View(this).apply { setBackgroundColor(0x33FFFFFF) }
+            preview.addView(horizontal, FrameLayout.LayoutParams(-1, dp(1)).apply {
+                gravity = Gravity.TOP
+                topMargin = dp(280) * percent / 100
+            })
+        }
+        val sample = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setPadding(dp(8), dp(6), dp(8), dp(6))
+            addView(TextView(this@SettingsActivity).apply { text = "◉\\n12د"; gravity = Gravity.CENTER; setTextColor(Color.WHITE); textSize = 12f })
+            addView(TextView(this@SettingsActivity).apply { text = "◉\\n35د"; gravity = Gravity.CENTER; setTextColor(Color.WHITE); textSize = 12f; setPadding(dp(10), 0, dp(10), 0) })
+            addView(TextView(this@SettingsActivity).apply { text = "◉\\n1س 20د"; gravity = Gravity.CENTER; setTextColor(Color.WHITE); textSize = 12f })
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(0x443FFFFFF)
+                cornerRadius = dp(12).toFloat()
+            }
+        }
+        previewBar = sample
+        preview.addView(sample, FrameLayout.LayoutParams(-2, -2))
+        preview.post { placePreviewBar() }
+        var touchOffsetX = 0f
+        var touchOffsetY = 0f
+        sample.setOnTouchListener { view, event ->
+            val location = IntArray(2)
+            preview.getLocationOnScreen(location)
+            when (event.action) {
+                MotionEvent.ACTION_DOWN -> {
+                    touchOffsetX = event.rawX - location[0] - view.x
+                    touchOffsetY = event.rawY - location[1] - view.y
+                    true
+                }
+                MotionEvent.ACTION_MOVE, MotionEvent.ACTION_UP -> {
+                    val maxX = (preview.width - view.width).coerceAtLeast(0)
+                    val maxY = (preview.height - view.height).coerceAtLeast(0)
+                    view.x = (event.rawX - location[0] - touchOffsetX).coerceIn(0f, maxX.toFloat())
+                    view.y = (event.rawY - location[1] - touchOffsetY).coerceIn(0f, maxY.toFloat())
+                    previewX = ((view.x + view.width / 2f) / preview.width.coerceAtLeast(1)).coerceIn(0f, 1f)
+                    previewY = ((view.y + view.height / 2f) / preview.height.coerceAtLeast(1)).coerceIn(0f, 1f)
+                    true
+                }
+                else -> false
+            }
+        }
+        body.addView(preview)
+        body.addView(android.widget.Button(this).apply {
+            text = "معاينة الموضع المحفوظ"
+            setOnClickListener {
+                val landscape = resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+                previewX = prefs.getFloat(if (landscape) "landscape_x" else "portrait_x", 0.5f)
+                previewY = prefs.getFloat(if (landscape) "landscape_y" else "portrait_y", 0.10f)
+                placePreviewBar()
+            }
+        })
+        body.addView(android.widget.Button(this).apply {
+            text = "حفظ موضع الشريط"
+            setOnClickListener {
+                val landscape = resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+                prefs.edit()
+                    .putFloat(if (landscape) "landscape_x" else "portrait_x", previewX)
+                    .putFloat(if (landscape) "landscape_y" else "portrait_y", previewY)
+                    .apply()
+            }
+        })
+        body.addView(TextView(this).apply {
+            text = "يمكن حفظ موضع مستقل للوضع العمودي وآخر للأفقي. اسحب الشريط داخل المعاينة ثم احفظه."
+            textSize = 12f
+            setTextColor(ContextCompat.getColor(this@SettingsActivity, R.color.see_secondary_text))
         })
 
         addSection(body, "تصميم الإحصائيات")
@@ -129,6 +244,42 @@ class SettingsActivity : ComponentActivity() {
             override fun afterTextChanged(s: Editable?) = Unit
         })
         setContentView(root)
+    }
+
+
+    private fun addSlider(parent: LinearLayout, title: String, key: String, max: Int, default: Int, suffix: String) {
+        val prefs = getSharedPreferences("overlay_settings", MODE_PRIVATE)
+        val label = TextView(this).apply {
+            setTextColor(ContextCompat.getColor(this@SettingsActivity, R.color.see_text))
+            textSize = 14f
+        }
+        val seek = SeekBar(this).apply {
+            this.max = max
+            progress = prefs.getInt(key, default).coerceIn(0, max)
+        }
+        fun updateLabel(value: Int) { label.text = "$title: $value$suffix" }
+        updateLabel(seek.progress)
+        seek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(bar: SeekBar?, value: Int, fromUser: Boolean) {
+                updateLabel(value)
+                prefs.edit().putInt(key, value).apply()
+            }
+            override fun onStartTrackingTouch(bar: SeekBar?) = Unit
+            override fun onStopTrackingTouch(bar: SeekBar?) = Unit
+        })
+        parent.addView(label)
+        parent.addView(seek)
+    }
+
+    private fun placePreviewBar() {
+        val frame = previewFrame ?: return
+        val bar = previewBar ?: return
+        if (frame.width <= 0 || frame.height <= 0) {
+            frame.post { placePreviewBar() }
+            return
+        }
+        bar.x = (previewX * frame.width - bar.width / 2f).coerceIn(0f, (frame.width - bar.width).coerceAtLeast(0).toFloat())
+        bar.y = (previewY * frame.height - bar.height / 2f).coerceIn(0f, (frame.height - bar.height).coerceAtLeast(0).toFloat())
     }
 
     private fun renderApps() {
