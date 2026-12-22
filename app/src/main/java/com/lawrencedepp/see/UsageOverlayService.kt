@@ -281,7 +281,7 @@ class UsageOverlayService : Service() {
                 val xFraction = prefs.getFloat(if (landscape) "landscape_x" else "portrait_x", 0.5f)
                 val yFraction = prefs.getFloat(if (landscape) "landscape_y" else "portrait_y", 0.10f)
                 x = ((xFraction.coerceIn(0f, 1f) - 0.5f) * resources.displayMetrics.widthPixels).toInt()
-                y = (yFraction.coerceIn(0f, 1f) * resources.displayMetrics.heightPixels).toInt()
+                y = (yFraction.coerceIn(0f, 1f) * resources.displayMetrics.heightPixels - dp(28)).toInt().coerceAtLeast(0)
             }
             try {
                 wm.addView(container, params)
@@ -347,7 +347,7 @@ class UsageOverlayService : Service() {
             params.width = WindowManager.LayoutParams.WRAP_CONTENT
             params.gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
             params.x = ((xFraction.coerceIn(0f, 1f) - 0.5f) * resources.displayMetrics.widthPixels).toInt()
-            params.y = (yFraction.coerceIn(0f, 1f) * resources.displayMetrics.heightPixels).toInt()
+            params.y = (yFraction.coerceIn(0f, 1f) * resources.displayMetrics.heightPixels - view.height / 2f).toInt().coerceIn(0, (resources.displayMetrics.heightPixels - view.height).coerceAtLeast(0))
             try { wm.updateViewLayout(view, params) } catch (_: Exception) { }
         }
     }
