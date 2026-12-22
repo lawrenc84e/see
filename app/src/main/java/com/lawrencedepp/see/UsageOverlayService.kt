@@ -1,6 +1,7 @@
 package com.lawrencedepp.see
 
 import android.app.Notification
+import android.app.WallpaperManager
 import android.content.ComponentName
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -61,6 +62,8 @@ class UsageOverlayService : Service() {
     private var lastIconRefreshElapsed = 0L
     private var loadedTypefaceName = ""
     private var loadedTypeface = Typeface.DEFAULT
+    private var cachedAutoTextColor = android.graphics.Color.WHITE
+    private var lastAutoTextColorRefresh = 0L
     private lateinit var database: UsageDatabase
     private val recency = mutableListOf<String>()
     private fun excludedPackages(): Set<String> =
@@ -554,7 +557,12 @@ class UsageOverlayService : Service() {
         val textAlpha = overlayPrefs.getInt("text_alpha", 100).coerceIn(0, 100) / 100f
         val itemGap = overlayPrefs.getInt("item_gap", 16).coerceIn(0, 48)
         val iconTextGap = overlayPrefs.getInt("icon_text_gap", 0).coerceIn(0, 24)
-        val textColor = overlayPrefs.getInt("text_color", android.graphics.Color.WHITE)
+        val textColor = when (overlayPrefs.getInt("text_color_choice", 0)) {
+            1 -> android.graphics.Color.WHITE
+            2 -> android.graphics.Color.BLACK
+            3 -> android.graphics.Color.rgb(174, 132, 255)
+            else -> automaticTextColor()
+        }
         val shadow = overlayPrefs.getInt("text_shadow", 2).coerceIn(0, 10).toFloat()
         val fontName = overlayPrefs.getString("font_name", "sans-serif") ?: "sans-serif"
         val refreshIcons = SystemClock.elapsedRealtime() - lastIconRefreshElapsed >= 60_000L
@@ -636,6 +644,21 @@ class UsageOverlayService : Service() {
     }
 
 
+    private fun automaticTextColor(): Int {
+        val now = SystemClock.elapsedRealtime()
+        if (now - lastAutoTextColorRefresh < 60_000L) return cachedAutoTextColor
+        lastAutoTextColorRefresh = now
+        cachedAutoTextColor = try {
+            if (Build.VERSION.SDK_INT >= 27) {
+                val wallpaperColors = (getSystemService(WALLPAPER_SERVICE) as WallpaperManager).getWallpaperColors(WallpaperManager.FLAG_SYSTEM)
+                val primary = wallpaperColors?.primaryColor?.toArgb()
+                if (primary != null && android.graphics.Color.luminance(primary) > 0.5f) android.graphics.Color.BLACK else android.graphics.Color.WHITE
+            } else android.graphics.Color.WHITE
+        } catch (_: Exception) {
+            android.graphics.Color.WHITE
+        }
+        return cachedAutoTextColor
+    }
     private fun overlayTypeface(name: String): Typeface {
         if (name == loadedTypefaceName) return loadedTypeface
         loadedTypefaceName = name
