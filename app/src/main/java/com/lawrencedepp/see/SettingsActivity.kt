@@ -6,6 +6,10 @@ import android.text.Editable
 import android.text.TextWatcher
 import android.graphics.Color
 import android.graphics.Typeface
+import android.content.ComponentName
+import android.graphics.drawable.Icon
+import android.os.Build
+import android.service.quicksettings.TileService
 import android.net.Uri
 import android.view.Gravity
 import android.view.MotionEvent
@@ -196,6 +200,26 @@ class SettingsActivity : ComponentActivity() {
             text = SeeText.t(this@SettingsActivity, "يمكن حفظ موضع مستقل للوضع العمودي وآخر للأفقي. اسحب الشريط داخل المعاينة ثم احفظه.", "Separate positions can be saved for portrait and landscape. Drag the sample in the preview and save it.")
             textSize = 12f
             setTextColor(ContextCompat.getColor(this@SettingsActivity, R.color.see_secondary_text))
+        })
+
+        addSection(body, SeeText.t(this, "اختصار لوحة الإعدادات السريعة", "Quick Settings shortcut"))
+        body.addView(android.widget.Button(this).apply {
+            text = SeeText.t(this@SettingsActivity, "إضافة See إلى لوحة الإعدادات السريعة", "Add See to Quick Settings")
+            setOnClickListener {
+                if (Build.VERSION.SDK_INT >= 33) {
+                    TileService.requestAddTileService(
+                        this@SettingsActivity,
+                        ComponentName(this@SettingsActivity, SeeOverlayTileService::class.java),
+                        "See",
+                        Icon.createWithResource(this@SettingsActivity, R.drawable.ic_see),
+                        mainExecutor
+                    ) { }
+                } else {
+                    AlertDialog.Builder(this@SettingsActivity)
+                        .setMessage(SeeText.t(this@SettingsActivity, "أضف See يدوياً من زر تعديل لوحة الإعدادات السريعة.", "Add See manually from the Quick Settings edit button."))
+                        .setPositiveButton(SeeText.t(this@SettingsActivity, "حسناً", "OK"), null).show()
+                }
+            }
         })
 
         addSection(body, SeeText.t(this, "مكتبة الخطوط", "Font library"))
