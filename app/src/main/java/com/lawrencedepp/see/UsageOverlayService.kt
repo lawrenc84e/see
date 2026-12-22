@@ -167,7 +167,18 @@ class UsageOverlayService : Service() {
         storedDay = prefs.getString("day", "") ?: ""
         lastEventQuery = prefs.getLong("last_event_query", 0L)
         clearGeneration = prefs.getLong("clear_generation", 0L)
-        if (storedDay != todayKey()) {
+        val pendingClear = clearGeneration != prefs.getLong("applied_clear_generation", 0L)
+        if (pendingClear) {
+            totals.clear()
+            lastUsed.clear()
+            recency.clear()
+            mediaCheckpoints.clear()
+            foregroundPackage = null
+            foregroundSince = 0L
+            foregroundSinceElapsed = 0L
+            storedDay = todayKey()
+            lastEventQuery = maxOf(startOfToday(), System.currentTimeMillis() - 2_000L)
+        } else if (storedDay != todayKey()) {
             totals.clear()
             lastUsed.clear()
             recency.clear()
@@ -209,6 +220,7 @@ class UsageOverlayService : Service() {
             restoreMediaCheckpoints(prefs)
         }
         if (lastEventQuery <= 0L) lastEventQuery = maxOf(startOfToday(), System.currentTimeMillis() - 60_000L)
+        if (pendingClear) saveToday()
         applyRetentionPolicy()
     }
 
@@ -240,6 +252,7 @@ class UsageOverlayService : Service() {
             .putString("foreground_package", foregroundPackage)
             .putLong("foreground_since", foregroundSince)
             .putLong("foreground_since_elapsed", foregroundSinceElapsed)
+            .putLong("applied_clear_generation", clearGeneration)
         edit.putStringSet("media_packages", mediaCheckpoints.keys.toSet())
         mediaCheckpoints.forEach { (pkg, checkpoint) -> edit.putLong("media_since:$pkg", checkpoint) }
         edit.apply()
