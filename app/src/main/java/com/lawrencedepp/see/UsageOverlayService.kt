@@ -37,6 +37,10 @@ class UsageOverlayService : Service() {
     private val totals = linkedMapOf<String, Long>()
     private val recency = mutableListOf<String>()
     private val excluded = setOf("com.lawrencedepp.see")
+    private val homePackages: Set<String> by lazy {
+        val homeIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+        packageManager.queryIntentActivities(homeIntent, 0).mapNotNull { it.activityInfo?.packageName }.toSet()
+    }
 
     private val tick = object : Runnable {
         override fun run() {
@@ -158,8 +162,12 @@ class UsageOverlayService : Service() {
         while (events.hasNextEvent()) {
             events.getNextEvent(event)
             val pkg = event.packageName ?: continue
-            if (pkg in excluded) continue
             val timestamp = event.timeStamp
+            if (pkg in homePackages) {
+                closeForeground(timestamp)
+                continue
+            }
+            if (pkg in excluded) continue
             when (event.eventType) {
                 UsageEvents.Event.MOVE_TO_FOREGROUND,
                 UsageEvents.Event.ACTIVITY_RESUMED -> {
