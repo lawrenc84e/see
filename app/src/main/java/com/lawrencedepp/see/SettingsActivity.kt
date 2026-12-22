@@ -362,6 +362,20 @@ class SettingsActivity : ComponentActivity() {
             override fun afterTextChanged(s: Editable?) = Unit
         })
 
+        addSection(body, SeeText.t(this, "الإخفاء التلقائي", "Automatic hiding"))
+        listOf(
+            Triple("auto_hide_keyboard", "إخفاء الشريط عند ظهور لوحة المفاتيح", "Hide while the keyboard is visible"),
+            Triple("auto_hide_calls", "إخفاء الشريط أثناء المكالمات", "Hide during phone calls"),
+            Triple("auto_hide_camera", "إخفاء الشريط عند تشغيل الكاميرا", "Hide while the camera is active")
+        ).forEach { (key, arabic, english) ->
+            body.addView(Switch(this).apply {
+                text = SeeText.t(this@SettingsActivity, arabic, english)
+                setTextColor(ContextCompat.getColor(this@SettingsActivity, R.color.see_text))
+                isChecked = prefs.getBoolean(key, true)
+                setOnCheckedChangeListener { _, checked -> prefs.edit().putBoolean(key, checked).apply() }
+            })
+        }
+
         addSection(body, SeeText.t(this, "إخفاء الشريط عند فتح تطبيقات محددة", "Hide overlay while selected apps are open"))
         body.addView(TextView(this).apply {
             text = SeeText.t(this@SettingsActivity, "يظل تسجيل الاستخدام مستمراً حتى عند إخفاء الشريط.", "Usage tracking continues while the overlay is hidden.")
