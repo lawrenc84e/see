@@ -44,6 +44,7 @@ class UsageOverlayService : Service() {
     private lateinit var workerHandler: Handler
     private var overlay: LinearLayout? = null
     private var windowManager: WindowManager? = null
+    private var touchPassThroughOpacity = 1f
     private var foregroundPackage: String? = null
     private var foregroundSince = 0L
     private var foregroundSinceElapsed = 0L
@@ -117,6 +118,7 @@ class UsageOverlayService : Service() {
         super.onCreate()
         createNotification()
         windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
+        touchPassThroughOpacity = maximumTouchPassThroughOpacity()
         screenInteractive = (getSystemService(POWER_SERVICE) as PowerManager).isInteractive
         database = UsageDatabase(this)
         loadToday()
@@ -496,7 +498,7 @@ class UsageOverlayService : Service() {
                 PixelFormat.TRANSLUCENT
             ).apply {
                 gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-                alpha = maximumTouchPassThroughOpacity()
+                alpha = touchPassThroughOpacity
                 val prefs = getSharedPreferences("overlay_settings", Context.MODE_PRIVATE)
                 val landscape = resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
                 val xFraction = prefs.getFloat(if (landscape) "landscape_x" else "portrait_x", 0.5f)
@@ -573,7 +575,7 @@ class UsageOverlayService : Service() {
             val xFraction = overlayPrefs.getFloat(if (landscape) "landscape_x" else "portrait_x", 0.5f)
             val yFraction = overlayPrefs.getFloat(if (landscape) "landscape_y" else "portrait_y", 0.10f)
             params.width = WindowManager.LayoutParams.WRAP_CONTENT
-            params.alpha = maximumTouchPassThroughOpacity()
+            params.alpha = touchPassThroughOpacity
             params.gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
             val screenWidth = resources.displayMetrics.widthPixels
             val centerX = (xFraction.coerceIn(0f, 1f) * screenWidth)
