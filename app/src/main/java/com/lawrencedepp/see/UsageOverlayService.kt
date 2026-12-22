@@ -385,6 +385,14 @@ class UsageOverlayService : Service() {
         }
     }
 
+    private fun isForegroundStartEvent(type: Int): Boolean =
+        type == UsageEvents.Event.MOVE_TO_FOREGROUND ||
+            (Build.VERSION.SDK_INT >= 29 && type == UsageEvents.Event.ACTIVITY_RESUMED)
+
+    private fun isForegroundEndEvent(type: Int): Boolean =
+        type == UsageEvents.Event.MOVE_TO_BACKGROUND ||
+            (Build.VERSION.SDK_INT >= 29 && type == UsageEvents.Event.ACTIVITY_PAUSED)
+
     private fun pollUsage() {
         val now = System.currentTimeMillis()
         updateCallState()
@@ -436,23 +444,23 @@ class UsageOverlayService : Service() {
             val timestamp = event.timeStamp
             val elapsedNow = SystemClock.elapsedRealtime()
             val eventElapsed = (elapsedNow - (now - timestamp)).coerceIn(0L, elapsedNow)
-            when (event.eventType) {
-                UsageEvents.Event.SCREEN_NON_INTERACTIVE -> {
-                    screenInteractive = false
-                    closeForeground(timestamp, eventElapsed)
-                    continue
-                }
-                UsageEvents.Event.SCREEN_INTERACTIVE -> {
-                    screenInteractive = true
-                    continue
+            if (Build.VERSION.SDK_INT >= 29) {
+                when (event.eventType) {
+                    UsageEvents.Event.SCREEN_NON_INTERACTIVE -> {
+                        screenInteractive = false
+                        closeForeground(timestamp, eventElapsed)
+                        continue
+                    }
+                    UsageEvents.Event.SCREEN_INTERACTIVE -> {
+                        screenInteractive = true
+                        continue
+                    }
                 }
             }
             val pkg = event.packageName ?: continue
             if (pkg in keyboardPackages) {
-                when (event.eventType) {
-                    UsageEvents.Event.MOVE_TO_FOREGROUND, UsageEvents.Event.ACTIVITY_RESUMED -> keyboardVisible = true
-                    UsageEvents.Event.MOVE_TO_BACKGROUND, UsageEvents.Event.ACTIVITY_PAUSED -> keyboardVisible = false
-                }
+                if (isForegroundStartEvent(event.eventType)) keyboardVisible = true
+                else if (isForegroundEndEvent(event.eventType)) keyboardVisible = false
                 continue
             }
             if (pkg in homePackages) {
@@ -460,27 +468,22 @@ class UsageOverlayService : Service() {
                 continue
             }
             if (pkg in excludedPackages()) continue
-            when (event.eventType) {
-                UsageEvents.Event.MOVE_TO_FOREGROUND,
-                UsageEvents.Event.ACTIVITY_RESUMED -> {
-                    if (foregroundPackage != pkg) {
-                        closeForeground(timestamp, eventElapsed)
-                        foregroundPackage = pkg
-                        foregroundSince = maxOf(timestamp, todayStart)
-                        foregroundSinceElapsed = if (timestamp < todayStart) {
-                            (eventElapsed - (todayStart - timestamp)).coerceAtLeast(0L)
-                        } else eventElapsed
-                    } else if (foregroundSinceElapsed <= 0L) {
-                        foregroundSince = maxOf(timestamp, todayStart)
-                        foregroundSinceElapsed = eventElapsed
-                    }
-                    addToRecency(pkg)
-                    lastUsed[pkg] = timestamp
+            if (isForegroundStartEvent(event.eventType)) {
+                if (foregroundPackage != pkg) {
+                    closeForeground(timestamp, eventElapsed)
+                    foregroundPackage = pkg
+                    foregroundSince = maxOf(timestamp, todayStart)
+                    foregroundSinceElapsed = if (timestamp < todayStart) {
+                        (eventElapsed - (todayStart - timestamp)).coerceAtLeast(0L)
+                    } else eventElapsed
+                } else if (foregroundSinceElapsed <= 0L) {
+                    foregroundSince = maxOf(timestamp, todayStart)
+                    foregroundSinceElapsed = eventElapsed
                 }
-                UsageEvents.Event.MOVE_TO_BACKGROUND,
-                UsageEvents.Event.ACTIVITY_PAUSED -> {
-                    if (foregroundPackage == pkg) closeForeground(timestamp, eventElapsed)
-                }
+                addToRecency(pkg)
+                lastUsed[pkg] = timestamp
+            } else if (isForegroundEndEvent(event.eventType)) {
+                if (foregroundPackage == pkg) closeForeground(timestamp, eventElapsed)
             }
         }
 
