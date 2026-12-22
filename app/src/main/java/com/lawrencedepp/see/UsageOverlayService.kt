@@ -21,6 +21,7 @@ import android.os.SystemClock
 import android.os.PowerManager
 import android.telephony.TelephonyManager
 import android.content.pm.PackageManager
+import android.content.pm.ApplicationInfo
 import android.provider.Settings
 import android.provider.MediaStore
 import android.view.Gravity
@@ -57,6 +58,15 @@ class UsageOverlayService : Service() {
     private fun excludedPackages(): Set<String> =
         getSharedPreferences("see_settings", Context.MODE_PRIVATE)
             .getStringSet("excluded_apps", emptySet())?.toSet().orEmpty() + packageName
+
+    private fun isGamePackage(pkg: String?): Boolean {
+        if (pkg.isNullOrBlank()) return false
+        return try {
+            packageManager.getApplicationInfo(pkg, 0).category == ApplicationInfo.CATEGORY_GAME
+        } catch (_: Exception) {
+            false
+        }
+    }
 
     private fun hiddenOverlayPackages(): Set<String> =
         getSharedPreferences("see_settings", Context.MODE_PRIVATE)
@@ -529,7 +539,8 @@ class UsageOverlayService : Service() {
         }
         val autoHidePrefs = getSharedPreferences("see_settings", Context.MODE_PRIVATE)
         val hideForCurrentApp = overlayForegroundPackage in hiddenOverlayPackages() ||
-            (autoHidePrefs.getBoolean("auto_hide_camera", true) && overlayForegroundPackage in cameraPackages)
+            (autoHidePrefs.getBoolean("auto_hide_camera", true) && overlayForegroundPackage in cameraPackages) ||
+            (autoHidePrefs.getBoolean("auto_hide_games", true) && isGamePackage(overlayForegroundPackage))
         val hideForKeyboard = keyboardVisible && autoHidePrefs.getBoolean("auto_hide_keyboard", true)
         val hideForCall = callActive && autoHidePrefs.getBoolean("auto_hide_calls", true)
         view.visibility = if (overlayItems.isEmpty() || !overlayPrefs.getBoolean("overlay_enabled", true) ||
