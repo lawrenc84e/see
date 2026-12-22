@@ -1,6 +1,7 @@
 package com.lawrencedepp.see
 
 import android.Manifest
+import android.telephony.TelephonyManager
 import android.app.AppOpsManager
 import android.content.Context
 import android.content.Intent
@@ -52,9 +53,15 @@ class MainActivity : ComponentActivity() {
 
     private fun hasMediaAccess(): Boolean = MediaAccess.isGranted(this)
 
+    private fun hasPhoneStatePermission(): Boolean =
+        !packageManager.hasSystemFeature(PackageManager.FEATURE_TELEPHONY) ||
+            Build.VERSION.SDK_INT < 23 ||
+            ContextCompat.checkSelfPermission(this, Manifest.permission.READ_PHONE_STATE) == PackageManager.PERMISSION_GRANTED
+
     private fun allRequiredAccessGranted(): Boolean =
         hasNotificationPermission() && hasUsageAccess() &&
-            (Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(this)) && hasMediaAccess()
+            (Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(this)) && hasMediaAccess() &&
+            hasPhoneStatePermission()
 
     private fun requestNextPermissionIfNeeded() {
         if (Build.VERSION.SDK_INT >= 33 && !hasNotificationPermission()) {
@@ -108,6 +115,7 @@ class MainActivity : ComponentActivity() {
                 append("\n" + SeeText.t(this@MainActivity, "إحصاءات الاستخدام: ", "Usage access: ")).append(if (hasUsageAccess()) SeeText.t(this@MainActivity, "مفعّلة", "Enabled") else SeeText.t(this@MainActivity, "مطلوبة", "Required"))
                 append("\n" + SeeText.t(this@MainActivity, "الظهور فوق التطبيقات: ", "Display over other apps: ")).append(if (Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(this@MainActivity)) SeeText.t(this@MainActivity, "مفعّلة", "Enabled") else SeeText.t(this@MainActivity, "مطلوبة", "Required"))
                 append("\n" + SeeText.t(this@MainActivity, "رصد تشغيل الوسائط بالخلفية: ", "Background media detection: ")).append(if (hasMediaAccess()) SeeText.t(this@MainActivity, "مفعّل", "Enabled") else SeeText.t(this@MainActivity, "مطلوب", "Required"))
+                append("\n" + SeeText.t(this@MainActivity, "حالة المكالمات: ", "Call-state access: ")).append(if (hasPhoneStatePermission()) SeeText.t(this@MainActivity, "مفعّلة", "Enabled") else SeeText.t(this@MainActivity, "مطلوبة", "Required"))
             }
             textSize = 14f
             setTextColor(Color.WHITE)
@@ -132,6 +140,10 @@ class MainActivity : ComponentActivity() {
             !hasMediaAccess() ->
                 addActionButton(content, SeeText.t(this@MainActivity, "السماح برصد تشغيل الموسيقى والوسائط بالخلفية", "Allow background media playback detection")) {
                     startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+                }
+            !hasPhoneStatePermission() ->
+                addActionButton(content, SeeText.t(this@MainActivity, "السماح بمعرفة حالة المكالمات", "Allow call-state access")) {
+                    ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.READ_PHONE_STATE), 42)
                 }
             else -> addActionButton(content, SeeText.t(this@MainActivity, "تشغيل See", "Start See")) {
                 ContextCompat.startForegroundService(this, Intent(this, UsageOverlayService::class.java))
