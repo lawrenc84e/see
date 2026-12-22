@@ -187,6 +187,10 @@ class UsageOverlayService : Service() {
             }
             lastEventQuery = midnight
             restoreMediaCheckpoints(prefs, (SystemClock.elapsedRealtime() - (nowWall - midnight)).coerceAtLeast(0L))
+            foregroundPackage?.let { pkg ->
+                addToRecency(pkg)
+                lastUsed[pkg] = midnight
+            }
         } else {
             prefs.getString("recency", "")?.split("|")
                 ?.filter { it.isNotBlank() }
@@ -261,6 +265,10 @@ class UsageOverlayService : Service() {
         totals.clear()
         lastUsed.clear()
         recency.clear()
+        if (activePackage != null) {
+            addToRecency(activePackage)
+            lastUsed[activePackage] = midnight
+        }
         foregroundSince = if (activePackage != null) midnight else 0L
         foregroundSinceElapsed = if (activePackage != null) midnightElapsed else 0L
         storedDay = key
@@ -299,6 +307,8 @@ class UsageOverlayService : Service() {
             if (pkg in playingPackages) {
                 val delta = (nowElapsed - checkpoint).coerceAtLeast(0L)
                 if (delta > 0L) totals[pkg] = (totals[pkg] ?: 0L) + delta
+                if (pkg !in recency) addToRecency(pkg)
+                if (pkg !in lastUsed) lastUsed[pkg] = nowWall
                 mediaCheckpoints[pkg] = nowElapsed
             } else {
                 mediaCheckpoints.remove(pkg)
@@ -333,6 +343,7 @@ class UsageOverlayService : Service() {
             val duration = (atElapsed - foregroundSinceElapsed).coerceAtLeast(0L)
             if (duration > 0L) totals[pkg] = (totals[pkg] ?: 0L) + duration
         }
+        lastUsed[pkg] = maxOf(lastUsed[pkg] ?: 0L, at)
         foregroundPackage = null
         foregroundSince = 0L
         foregroundSinceElapsed = 0L
