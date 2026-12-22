@@ -55,6 +55,7 @@ class UsageOverlayService : Service() {
     private var clearGeneration = 0L
     private val totals = linkedMapOf<String, Long>()
     private val lastUsed = linkedMapOf<String, Long>()
+    private val firstUsed = linkedMapOf<String, Long>()
     private val mediaCheckpoints = linkedMapOf<String, Long>()
     private val overlayItemContainers = linkedMapOf<String, LinearLayout>()
     private val overlayItemLabels = linkedMapOf<String, TextView>()
@@ -180,6 +181,7 @@ class UsageOverlayService : Service() {
         if (pendingClear) {
             totals.clear()
             lastUsed.clear()
+            firstUsed.clear()
             recency.clear()
             mediaCheckpoints.clear()
             foregroundPackage = null
@@ -218,6 +220,7 @@ class UsageOverlayService : Service() {
             database.readDay(storedDay).forEach { row ->
                 totals[row.packageName] = row.durationMs
                 lastUsed[row.packageName] = row.lastUsedMs
+                firstUsed[row.packageName] = row.firstUsedMs
             }
             foregroundPackage = prefs.getString("foreground_package", null)
             foregroundSince = prefs.getLong("foreground_since", 0L)
@@ -253,7 +256,7 @@ class UsageOverlayService : Service() {
 
     private fun saveToday() {
         val prefs = getSharedPreferences("usage_data", Context.MODE_PRIVATE)
-        database.saveDay(storedDay, totals, lastUsed)
+        database.saveDay(storedDay, totals, lastUsed, firstUsed)
         val edit = prefs.edit()
             .putString("day", storedDay)
             .putString("recency", recency.joinToString("|"))
@@ -286,10 +289,12 @@ class UsageOverlayService : Service() {
         database.saveDay(storedDay, totals, lastUsed)
         totals.clear()
         lastUsed.clear()
+        firstUsed.clear()
         recency.clear()
         if (activePackage != null) {
             addToRecency(activePackage)
             lastUsed[activePackage] = midnight
+            firstUsed[activePackage] = midnight
         }
         foregroundSince = if (activePackage != null) midnight else 0L
         foregroundSinceElapsed = if (activePackage != null) midnightElapsed else 0L
@@ -331,6 +336,7 @@ class UsageOverlayService : Service() {
                 if (delta > 0L) totals[pkg] = (totals[pkg] ?: 0L) + delta
                 if (pkg !in recency) addToRecency(pkg)
                 if (pkg !in lastUsed) lastUsed[pkg] = nowWall
+                if (pkg !in firstUsed) firstUsed[pkg] = nowWall
                 mediaCheckpoints[pkg] = nowElapsed
             } else {
                 mediaCheckpoints.remove(pkg)
@@ -340,6 +346,7 @@ class UsageOverlayService : Service() {
             mediaCheckpoints[pkg] = nowElapsed
             addToRecency(pkg)
             lastUsed[pkg] = nowWall
+            firstUsed.putIfAbsent(pkg, nowWall)
         }
     }
 
@@ -351,6 +358,8 @@ class UsageOverlayService : Service() {
         if (delta > 0L) totals[pkg] = (totals[pkg] ?: 0L) + delta
         foregroundSinceElapsed = nowElapsed
         foregroundSince = System.currentTimeMillis()
+        lastUsed[pkg] = foregroundSince
+        firstUsed.putIfAbsent(pkg, foregroundSince)
     }
 
     private fun addToRecency(pkg: String) {
@@ -417,6 +426,7 @@ class UsageOverlayService : Service() {
             removedPackages.forEach { pkg ->
                 totals.remove(pkg)
                 lastUsed.remove(pkg)
+                firstUsed.remove(pkg)
                 recency.remove(pkg)
                 mediaCheckpoints.remove(pkg)
             }
@@ -482,6 +492,7 @@ class UsageOverlayService : Service() {
                 }
                 addToRecency(pkg)
                 lastUsed[pkg] = timestamp
+                firstUsed.putIfAbsent(pkg, timestamp)
             } else if (isForegroundEndEvent(event.eventType)) {
                 if (foregroundPackage == pkg) closeForeground(timestamp, eventElapsed)
             }
