@@ -74,21 +74,29 @@ class OverlayProfileStore(context: Context) {
     private fun initialize() {
         val names = meta.getStringSet("names", emptySet())?.toSet().orEmpty()
         if (names.isEmpty()) {
-            meta.edit().putStringSet("names", setOf("الافتراضي")).putString("active", "الافتراضي").apply()
-            saveCurrent()
+            meta.edit().putStringSet("names", setOf("الافتراضي")).putString("active", "الافتراضي")
+                .putString("profile:الافتراضي", snapshotCurrent()).apply()
+            return
         }
-        val active = meta.getString("active", "الافتراضي") ?: "الافتراضي"
-        if (meta.getString("profile:$active", null) == null) saveCurrent()
+        val activeName = meta.getString("active", "الافتراضي") ?: "الافتراضي"
+        if (meta.getString("profile:$activeName", null) == null) {
+            meta.edit().putString("profile:$activeName", snapshotCurrent()).apply()
+        }
     }
 
-    private fun saveCurrent() {
+    private fun snapshotCurrent(): String {
         val json = JSONObject()
         settings.all.forEach { (key, value) ->
             when (value) {
                 is String, is Boolean, is Int, is Long, is Float -> json.put(key, value)
             }
         }
-        meta.edit().putString("profile:${active()}", json.toString()).apply()
+        return json.toString()
+    }
+
+    private fun saveCurrent() {
+        val activeName = meta.getString("active", "الافتراضي") ?: "الافتراضي"
+        meta.edit().putString("profile:$activeName", snapshotCurrent()).apply()
     }
 
     private fun load(name: String) {
