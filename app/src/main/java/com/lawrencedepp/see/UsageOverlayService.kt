@@ -264,7 +264,7 @@ class UsageOverlayService : Service() {
             .putLong("applied_clear_generation", clearGeneration)
         edit.putStringSet("media_packages", mediaCheckpoints.keys.toSet())
         mediaCheckpoints.forEach { (pkg, checkpoint) -> edit.putLong("media_since:$pkg", checkpoint) }
-        edit.apply()
+        edit.commit()
     }
 
     private fun rollDayIfNeeded(now: Long) {
