@@ -164,6 +164,7 @@ class UsageOverlayService : Service() {
                 foregroundSinceElapsed = 0L
             }
             lastEventQuery = midnight
+            restoreMediaCheckpoints(prefs, (SystemClock.elapsedRealtime() - (nowWall - midnight)).coerceAtLeast(0L))
         } else {
             prefs.getString("recency", "")?.split("|")
                 ?.filter { it.isNotBlank() }
@@ -179,9 +180,20 @@ class UsageOverlayService : Service() {
                 foregroundSince = System.currentTimeMillis()
                 foregroundSinceElapsed = SystemClock.elapsedRealtime()
             }
+            restoreMediaCheckpoints(prefs)
         }
         if (lastEventQuery <= 0L) lastEventQuery = maxOf(startOfToday(), System.currentTimeMillis() - 60_000L)
         applyRetentionPolicy()
+    }
+
+
+    private fun restoreMediaCheckpoints(prefs: android.content.SharedPreferences, notBefore: Long = 0L) {
+        mediaCheckpoints.clear()
+        val elapsedNow = SystemClock.elapsedRealtime()
+        prefs.getStringSet("media_packages", emptySet()).orEmpty().forEach { pkg ->
+            val saved = prefs.getLong("media_since:$pkg", 0L)
+            if (saved > 0L && saved <= elapsedNow) mediaCheckpoints[pkg] = maxOf(saved, notBefore)
+        }
     }
 
     private fun applyRetentionPolicy() {
@@ -202,6 +214,8 @@ class UsageOverlayService : Service() {
             .putString("foreground_package", foregroundPackage)
             .putLong("foreground_since", foregroundSince)
             .putLong("foreground_since_elapsed", foregroundSinceElapsed)
+        edit.putStringSet("media_packages", mediaCheckpoints.keys.toSet())
+        mediaCheckpoints.forEach { (pkg, checkpoint) -> edit.putLong("media_since:$pkg", checkpoint) }
         edit.apply()
     }
 
@@ -260,10 +274,13 @@ class UsageOverlayService : Service() {
         val nowElapsed = SystemClock.elapsedRealtime()
         val nowWall = System.currentTimeMillis()
         mediaCheckpoints.toMap().forEach { (pkg, checkpoint) ->
-            val delta = (nowElapsed - checkpoint).coerceAtLeast(0L)
-            if (delta > 0L) totals[pkg] = (totals[pkg] ?: 0L) + delta
-            if (pkg in playingPackages) mediaCheckpoints[pkg] = nowElapsed
-            else mediaCheckpoints.remove(pkg)
+            if (pkg in playingPackages) {
+                val delta = (nowElapsed - checkpoint).coerceAtLeast(0L)
+                if (delta > 0L) totals[pkg] = (totals[pkg] ?: 0L) + delta
+                mediaCheckpoints[pkg] = nowElapsed
+            } else {
+                mediaCheckpoints.remove(pkg)
+            }
         }
         playingPackages.filterNot { it in mediaCheckpoints }.forEach { pkg ->
             mediaCheckpoints[pkg] = nowElapsed
