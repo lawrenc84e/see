@@ -55,6 +55,12 @@ class UsageOverlayService : Service() {
     private val totals = linkedMapOf<String, Long>()
     private val lastUsed = linkedMapOf<String, Long>()
     private val mediaCheckpoints = linkedMapOf<String, Long>()
+    private val overlayItemContainers = linkedMapOf<String, LinearLayout>()
+    private val overlayItemLabels = linkedMapOf<String, TextView>()
+    private val overlayItemIcons = linkedMapOf<String, ImageView?>()
+    private var lastIconRefreshElapsed = 0L
+    private var loadedTypefaceName = ""
+    private var loadedTypeface = Typeface.DEFAULT
     private lateinit var database: UsageDatabase
     private val recency = mutableListOf<String>()
     private fun excludedPackages(): Set<String> =
@@ -550,42 +556,59 @@ class UsageOverlayService : Service() {
         val iconTextGap = overlayPrefs.getInt("icon_text_gap", 0).coerceIn(0, 24)
         val textColor = overlayPrefs.getInt("text_color", android.graphics.Color.WHITE)
         val shadow = overlayPrefs.getInt("text_shadow", 2).coerceIn(0, 10).toFloat()
+        val fontName = overlayPrefs.getString("font_name", "sans-serif") ?: "sans-serif"
+        val refreshIcons = SystemClock.elapsedRealtime() - lastIconRefreshElapsed >= 60_000L
+        val visiblePackages = overlayItems.map { it.packageName }.toSet()
+        (overlayItemContainers.keys - visiblePackages).forEach { pkg ->
+            overlayItemContainers.remove(pkg)
+            overlayItemLabels.remove(pkg)
+            overlayItemIcons.remove(pkg)
+        }
         overlayItems.forEach { overlayItem ->
             val pkg = overlayItem.packageName
-            val item = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                gravity = Gravity.CENTER
-                setPadding(dp(itemGap / 2), 0, dp(itemGap / 2), 0)
+            var container = overlayItemContainers[pkg]
+            if (container == null) {
+                container = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    gravity = Gravity.CENTER
+                }
+                val icon = try {
+                    ImageView(this).apply {
+                        setImageDrawable(packageManager.getApplicationIcon(pkg))
+                        layoutParams = LinearLayout.LayoutParams(dp(42), dp(42))
+                    }
+                } catch (_: Exception) { null }
+                if (icon != null) {
+                    container.addView(icon)
+                }
+                val label = TextView(this).apply { textSize = 11f }
+                container.addView(label)
+                overlayItemContainers[pkg] = container
+                overlayItemLabels[pkg] = label
+                overlayItemIcons[pkg] = icon
+            } else if (refreshIcons) {
+                try { overlayItemIcons[pkg]?.setImageDrawable(packageManager.getApplicationIcon(pkg)) } catch (_: Exception) { }
             }
-            val icon = try {
-                packageManager.getApplicationIcon(pkg)
-            } catch (_: Exception) {
-                null
-            }
-            if (icon != null) {
-                item.addView(ImageView(this).apply {
-                    setImageDrawable(icon)
-                    alpha = iconAlpha
-                    layoutParams = LinearLayout.LayoutParams(dp(42), dp(42))
-                })
-            }
+            container.setPadding(dp(itemGap / 2), 0, dp(itemGap / 2), 0)
+            overlayItemIcons[pkg]?.alpha = iconAlpha
             val minutes = overlayItem.durationMs / 60_000L
-            val label = if (minutes < 60L) {
-                SeeText.t(this, "${minutes}د", "${minutes}m")
+            val labelText = if (minutes < 60L) {
+                SeeText.t(this, minutes.toString() + "د", minutes.toString() + "m")
             } else {
-                SeeText.t(this, "${minutes / 60}س ${minutes % 60}د", "${minutes / 60}h ${minutes % 60}m")
+                SeeText.t(this,
+                    (minutes / 60).toString() + "س " + (minutes % 60).toString() + "د",
+                    (minutes / 60).toString() + "h " + (minutes % 60).toString() + "m")
             }
-            item.addView(TextView(this).apply {
-                text = label
-                typeface = overlayTypeface(overlayPrefs.getString("font_name", "sans-serif") ?: "sans-serif")
-                textSize = 11f
-                setTextColor(textColor)
-                alpha = textAlpha
-                if (shadow > 0f) setShadowLayer(shadow, 0f, 1f, android.graphics.Color.BLACK)
-                layoutParams = LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(iconTextGap) }
-            })
-            view.addView(item)
+            val label = overlayItemLabels[pkg] ?: return@forEach
+            label.text = labelText
+            label.typeface = overlayTypeface(fontName)
+            label.setTextColor(textColor)
+            label.alpha = textAlpha
+            label.setShadowLayer(shadow, 0f, 1f, if (shadow > 0f) android.graphics.Color.BLACK else android.graphics.Color.TRANSPARENT)
+            label.layoutParams = LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(iconTextGap) }
+            view.addView(container)
         }
+        if (refreshIcons) lastIconRefreshElapsed = SystemClock.elapsedRealtime()
         val autoHidePrefs = getSharedPreferences("see_settings", Context.MODE_PRIVATE)
         val hideForCurrentApp = overlayForegroundPackage in hiddenOverlayPackages() ||
             (autoHidePrefs.getBoolean("auto_hide_camera", true) && overlayForegroundPackage in cameraPackages) ||
@@ -613,12 +636,17 @@ class UsageOverlayService : Service() {
     }
 
 
-    private fun overlayTypeface(name: String): Typeface = try {
-        val file = File(File(filesDir, "fonts"), name)
-        if (name.startsWith("custom_") && file.exists()) Typeface.createFromFile(file)
-        else Typeface.create(name, Typeface.NORMAL)
-    } catch (_: Exception) {
-        Typeface.DEFAULT
+    private fun overlayTypeface(name: String): Typeface {
+        if (name == loadedTypefaceName) return loadedTypeface
+        loadedTypefaceName = name
+        loadedTypeface = try {
+            val file = File(File(filesDir, "fonts"), name)
+            if (name.startsWith("custom_") && file.exists()) Typeface.createFromFile(file)
+            else Typeface.create(name, Typeface.NORMAL)
+        } catch (_: Exception) {
+            Typeface.DEFAULT
+        }
+        return loadedTypeface
     }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
