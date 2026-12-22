@@ -32,7 +32,7 @@ class UsageHistoryActivity : ComponentActivity() {
     private var periodEndKey = ""
     private var periodMode = 0
     private val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US)
-    private val displayDate = SimpleDateFormat("d MMM yyyy", Locale.getDefault())
+    private fun displayDate(date: Date): String = SimpleDateFormat("d MMM yyyy", if (SeeText.isArabic(this)) Locale("ar") else Locale.ENGLISH).format(date)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -138,7 +138,7 @@ class UsageHistoryActivity : ComponentActivity() {
                 previousStart.add(Calendar.DAY_OF_MONTH, -7)
                 previousEnd.timeInMillis = end.timeInMillis
                 previousEnd.add(Calendar.DAY_OF_MONTH, -7)
-                dateButton.text = SeeText.t(this@UsageHistoryActivity, "الأسبوع: ${displayDate.format(start.time)} – ${displayDate.format(end.time)}", "Week: ${displayDate.format(start.time)} – ${displayDate.format(end.time)}")
+                dateButton.text = SeeText.t(this@UsageHistoryActivity, "الأسبوع: ${displayDate(start.time)} – ${displayDate(end.time)}", "Week: ${displayDate.format(start.time)} – ${displayDate.format(end.time)}")
             }
             2 -> {
                 start.set(Calendar.DAY_OF_MONTH, 1)
@@ -148,10 +148,10 @@ class UsageHistoryActivity : ComponentActivity() {
                 previousStart.set(Calendar.DAY_OF_MONTH, 1)
                 previousEnd.timeInMillis = previousStart.timeInMillis
                 previousEnd.set(Calendar.DAY_OF_MONTH, previousEnd.getActualMaximum(Calendar.DAY_OF_MONTH))
-                dateButton.text = SeeText.t(this@UsageHistoryActivity, "الشهر: ${SimpleDateFormat("MMMM yyyy", Locale.getDefault()).format(start.time)}", "Month: ${SimpleDateFormat("MMMM yyyy", Locale.ENGLISH).format(start.time)}")
+                dateButton.text = SeeText.t(this@UsageHistoryActivity, "الشهر: ${SimpleDateFormat("MMMM yyyy", if (SeeText.isArabic(this)) Locale("ar") else Locale.ENGLISH).format(start.time)}", "Month: ${SimpleDateFormat("MMMM yyyy", Locale.ENGLISH).format(start.time)}")
             }
             else -> {
-                dateButton.text = displayDate.format(selectedDay.time)
+                dateButton.text = displayDate(selectedDay.time)
                 previousStart.add(Calendar.DAY_OF_MONTH, -1)
                 previousEnd.timeInMillis = previousStart.timeInMillis
             }
@@ -188,7 +188,7 @@ class UsageHistoryActivity : ComponentActivity() {
         content.addView(TextView(this).apply {
             text = if (change == null) SeeText.t(this@UsageHistoryActivity, "لا تتوفر بيانات للفترة السابقة", "No data for the previous period") else {
                 val direction = if (change > 0) SeeText.t(this@UsageHistoryActivity, "ارتفاع", "Increase") else if (change < 0) SeeText.t(this@UsageHistoryActivity, "انخفاض", "Decrease") else SeeText.t(this@UsageHistoryActivity, "دون تغيير", "No change")
-                "$direction ${kotlin.math.abs(change).toInt()}٪ مقارنة بالفترة السابقة"
+                SeeText.t(this@UsageHistoryActivity, "$direction ${kotlin.math.abs(change).toInt()}٪ مقارنة بالفترة السابقة", "$direction ${kotlin.math.abs(change).toInt()}% compared with the previous period")
             }
             textSize = 13f
             setTextColor(ContextCompat.getColor(this@UsageHistoryActivity, R.color.see_secondary_text))
