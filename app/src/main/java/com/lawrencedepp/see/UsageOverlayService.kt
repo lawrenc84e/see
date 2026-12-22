@@ -49,6 +49,10 @@ class UsageOverlayService : Service() {
     private fun excludedPackages(): Set<String> =
         getSharedPreferences("see_settings", Context.MODE_PRIVATE)
             .getStringSet("excluded_apps", emptySet())?.toSet().orEmpty() + packageName
+
+    private fun hiddenOverlayPackages(): Set<String> =
+        getSharedPreferences("see_settings", Context.MODE_PRIVATE)
+            .getStringSet("hidden_overlay_apps", emptySet())?.toSet().orEmpty()
     private val homePackages: Set<String> by lazy {
         val homeIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
         packageManager.queryIntentActivities(homeIntent, 0).mapNotNull { it.activityInfo?.packageName }.toSet()
@@ -420,7 +424,8 @@ class UsageOverlayService : Service() {
             })
             view.addView(item)
         }
-        view.visibility = if (recency.isEmpty() || !overlayPrefs.getBoolean("overlay_enabled", true)) View.GONE else View.VISIBLE
+        val hideForCurrentApp = foregroundPackage in hiddenOverlayPackages()
+        view.visibility = if (recency.isEmpty() || !overlayPrefs.getBoolean("overlay_enabled", true) || hideForCurrentApp) View.GONE else View.VISIBLE
         val params = view.layoutParams as? WindowManager.LayoutParams
         if (params != null) {
             val landscape = resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
