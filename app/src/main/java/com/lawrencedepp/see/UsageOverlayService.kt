@@ -36,6 +36,7 @@ class UsageOverlayService : Service() {
     private var foregroundSinceElapsed = 0L
     private var lastEventQuery = 0L
     private var storedDay = ""
+    private var lastInstalledRefresh = 0L
     private val totals = linkedMapOf<String, Long>()
     private val lastUsed = linkedMapOf<String, Long>()
     private lateinit var database: UsageDatabase
@@ -189,6 +190,16 @@ class UsageOverlayService : Service() {
     private fun pollUsage() {
         val now = System.currentTimeMillis()
         rollDayIfNeeded(now)
+        if (now - lastInstalledRefresh >= 30_000L) {
+            val installed = packageManager.getInstalledApplications(0).map { it.packageName }.toSet()
+            val removed = totals.keys.filter { it !in installed }
+            removed.forEach { pkg ->
+                totals.remove(pkg)
+                lastUsed.remove(pkg)
+                recency.remove(pkg)
+            }
+            lastInstalledRefresh = now
+        }
         val manager = getSystemService(USAGE_STATS_SERVICE) as UsageStatsManager
         val from = lastEventQuery.takeIf { it > 0L } ?: maxOf(startOfToday(now), now - 60_000L)
         val events = manager.queryEvents(from.coerceAtMost(now), now)
