@@ -174,6 +174,17 @@ class SettingsActivity : ComponentActivity() {
             setTextColor(ContextCompat.getColor(this@SettingsActivity, R.color.see_secondary_text))
         })
 
+        addSection(body, "تتبّع تشغيل الوسائط في الخلفية")
+        body.addView(TextView(this).apply {
+            text = if (MediaAccess.isGranted(this@SettingsActivity)) "إذن رصد الوسائط مفعّل" else "إذن رصد الوسائط غير مفعّل"
+            setTextColor(ContextCompat.getColor(this@SettingsActivity, R.color.see_text))
+            textSize = 14f
+        })
+        body.addView(android.widget.Button(this).apply {
+            text = "إدارة إذن رصد الوسائط"
+            setOnClickListener { startActivity(android.content.Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
+        })
+
         addSection(body, "ملفات إعدادات الشريط")
         body.addView(TextView(this).apply {
             text = "الملف النشط: ${profiles.active()}"
