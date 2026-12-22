@@ -342,8 +342,8 @@ class UsageOverlayService : Service() {
                 val delta = (nowElapsed - checkpoint).coerceAtLeast(0L)
                 if (delta > 0L) totals[pkg] = (totals[pkg] ?: 0L) + delta
                 if (pkg !in recency) addToRecency(pkg)
-                if (pkg !in lastUsed) lastUsed[pkg] = nowWall
-                if (pkg !in firstUsed) firstUsed[pkg] = nowWall
+                lastUsed[pkg] = nowWall
+                firstUsed.putIfAbsent(pkg, nowWall)
                 mediaCheckpoints[pkg] = nowElapsed
             } else {
                 mediaCheckpoints.remove(pkg)
