@@ -108,24 +108,11 @@ class MainActivity : ComponentActivity() {
             setPadding(0, dp(6), 0, dp(22))
         })
 
-        val status = TextView(this).apply {
-            text = buildString {
-                append(SeeText.t(this@MainActivity, "إشعارات الخدمة: ", "Service notifications: ")).append(if (hasNotificationPermission()) SeeText.t(this@MainActivity, "مفعّلة", "Enabled") else SeeText.t(this@MainActivity, "مطلوبة", "Required"))
-                append("\n" + SeeText.t(this@MainActivity, "إحصاءات الاستخدام: ", "Usage access: ")).append(if (hasUsageAccess()) SeeText.t(this@MainActivity, "مفعّلة", "Enabled") else SeeText.t(this@MainActivity, "مطلوبة", "Required"))
-                append("\n" + SeeText.t(this@MainActivity, "الظهور فوق التطبيقات: ", "Display over other apps: ")).append(if (Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(this@MainActivity)) SeeText.t(this@MainActivity, "مفعّلة", "Enabled") else SeeText.t(this@MainActivity, "مطلوبة", "Required"))
-                append("\n" + SeeText.t(this@MainActivity, "رصد تشغيل الوسائط بالخلفية: ", "Background media detection: ")).append(if (hasMediaAccess()) SeeText.t(this@MainActivity, "مفعّل", "Enabled") else SeeText.t(this@MainActivity, "مطلوب", "Required"))
-                append("\n" + SeeText.t(this@MainActivity, "حالة المكالمات: ", "Call-state access: ")).append(if (hasPhoneStatePermission()) SeeText.t(this@MainActivity, "مفعّلة", "Enabled") else SeeText.t(this@MainActivity, "مطلوبة", "Required"))
-            }
-            textSize = 14f
-            setTextColor(Color.WHITE)
-            setPadding(dp(18), dp(18), dp(18), dp(18))
-            background = GradientDrawable().apply {
-                setColor(Color.argb(51, 255, 255, 255))
-                cornerRadius = dp(18).toFloat()
-                setStroke(dp(1), 0x55FFFFFF)
-            }
-        }
-        content.addView(status, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(18) })
+        addPermissionCard(content, "🔔", SeeText.t(this, "إشعارات الخدمة", "Service notifications"), hasNotificationPermission())
+        addPermissionCard(content, "📊", SeeText.t(this, "إحصاءات الاستخدام", "Usage access"), hasUsageAccess())
+        addPermissionCard(content, "◫", SeeText.t(this, "الظهور فوق التطبيقات", "Display over other apps"), Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(this))
+        addPermissionCard(content, "♫", SeeText.t(this, "رصد تشغيل الوسائط بالخلفية", "Background media detection"), hasMediaAccess())
+        addPermissionCard(content, "☎", SeeText.t(this, "حالة المكالمات", "Call-state access"), hasPhoneStatePermission())
 
         when {
             !hasNotificationPermission() -> addActionButton(content, SeeText.t(this@MainActivity, "السماح بإشعار الخدمة", "Allow service notification")) { requestNextPermissionIfNeeded() }
@@ -157,6 +144,33 @@ class MainActivity : ComponentActivity() {
             startActivity(Intent(this, UsageHistoryActivity::class.java))
         }
         setContentView(root)
+    }
+
+
+    private fun addPermissionCard(parent: LinearLayout, symbol: String, label: String, granted: Boolean) {
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(16), dp(12), dp(16), dp(12))
+            background = GradientDrawable().apply {
+                setColor(Color.argb(51, 255, 255, 255))
+                cornerRadius = dp(16).toFloat()
+                setStroke(dp(1), 0x55FFFFFF)
+            }
+        }
+        card.addView(TextView(this).apply {
+            text = symbol
+            textSize = 23f
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER
+        }, LinearLayout.LayoutParams(dp(42), dp(42)))
+        card.addView(TextView(this).apply {
+            text = label + "\\n" + SeeText.t(this@MainActivity, if (granted) "مفعّلة" else "مطلوبة", if (granted) "Granted" else "Required")
+            textSize = 14f
+            setTextColor(Color.WHITE)
+            setPadding(dp(12), 0, dp(8), 0)
+        }, LinearLayout.LayoutParams(0, -2, 1f))
+        parent.addView(card, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
     }
 
     private fun addActionButton(parent: LinearLayout, label: String, action: () -> Unit) {
