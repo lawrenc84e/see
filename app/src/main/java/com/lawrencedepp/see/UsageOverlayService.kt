@@ -22,6 +22,7 @@ import android.os.PowerManager
 import android.telephony.TelephonyManager
 import android.content.pm.PackageManager
 import android.content.pm.ApplicationInfo
+import android.hardware.input.InputManager
 import android.provider.Settings
 import android.provider.MediaStore
 import android.view.Gravity
@@ -469,6 +470,16 @@ class UsageOverlayService : Service() {
         }
     }
 
+    private fun maximumTouchPassThroughOpacity(): Float {
+        if (Build.VERSION.SDK_INT < 31) return 1f
+        return try {
+            (getSystemService(Context.INPUT_SERVICE) as InputManager)
+                .maximumObscuringOpacityForTouch.coerceIn(0f, 1f)
+        } catch (_: Exception) {
+            0.8f
+        }
+    }
+
     private fun renderOverlay() {
         val wm = windowManager ?: return
         if (Build.VERSION.SDK_INT >= 23 && !Settings.canDrawOverlays(this)) return
@@ -485,6 +496,7 @@ class UsageOverlayService : Service() {
                 PixelFormat.TRANSLUCENT
             ).apply {
                 gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+                alpha = maximumTouchPassThroughOpacity()
                 val prefs = getSharedPreferences("overlay_settings", Context.MODE_PRIVATE)
                 val landscape = resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
                 val xFraction = prefs.getFloat(if (landscape) "landscape_x" else "portrait_x", 0.5f)
@@ -561,6 +573,7 @@ class UsageOverlayService : Service() {
             val xFraction = overlayPrefs.getFloat(if (landscape) "landscape_x" else "portrait_x", 0.5f)
             val yFraction = overlayPrefs.getFloat(if (landscape) "landscape_y" else "portrait_y", 0.10f)
             params.width = WindowManager.LayoutParams.WRAP_CONTENT
+            params.alpha = maximumTouchPassThroughOpacity()
             params.gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
             val screenWidth = resources.displayMetrics.widthPixels
             val centerX = (xFraction.coerceIn(0f, 1f) * screenWidth)
