@@ -88,6 +88,10 @@ class UsageDatabase(context: Context) : SQLiteOpenHelper(context, "see_usage.db"
 
     fun deletePackage(packageName: String) {
         writableDatabase.delete("daily_usage", "package_name = ?", arrayOf(packageName))
+        val prefs = appContext.getSharedPreferences("usage_data", Context.MODE_PRIVATE)
+        val removed = prefs.getStringSet("removed_packages", emptySet())?.toMutableSet() ?: mutableSetOf()
+        removed.add(packageName)
+        prefs.edit().putStringSet("removed_packages", removed).apply()
     }
 
     fun deleteRange(startDay: String, endDay: String) {
