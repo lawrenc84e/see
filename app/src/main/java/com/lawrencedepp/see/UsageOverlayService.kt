@@ -35,6 +35,8 @@ class UsageOverlayService : Service() {
     private var lastEventQuery = 0L
     private var storedDay = ""
     private val totals = linkedMapOf<String, Long>()
+    private val lastUsed = linkedMapOf<String, Long>()
+    private lateinit var database: UsageDatabase
     private val recency = mutableListOf<String>()
     private val excluded = setOf("com.lawrencedepp.see")
     private val homePackages: Set<String> by lazy {
@@ -54,6 +56,7 @@ class UsageOverlayService : Service() {
         super.onCreate()
         createNotification()
         windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
+        database = UsageDatabase(this)
         loadToday()
         handler.post(tick)
     }
@@ -99,28 +102,32 @@ class UsageOverlayService : Service() {
         lastEventQuery = prefs.getLong("last_event_query", 0L)
         if (storedDay != todayKey()) {
             totals.clear()
+            lastUsed.clear()
             recency.clear()
             storedDay = todayKey()
         } else {
             prefs.getString("recency", "")?.split("|")
                 ?.filter { it.isNotBlank() }
                 ?.let { recency.addAll(it.take(5)) }
-            prefs.all.forEach { (key, value) ->
-                if (key.startsWith("total:") && value is Long) {
-                    totals[key.removePrefix("total:")] = value
-                }
+            database.readDay(storedDay).forEach { row ->
+                totals[row.packageName] = row.durationMs
+                lastUsed[row.packageName] = row.lastUsedMs
             }
+            foregroundPackage = prefs.getString("foreground_package", null)
+            foregroundSince = prefs.getLong("foreground_since", 0L)
         }
         if (lastEventQuery <= 0L) lastEventQuery = maxOf(startOfToday(), System.currentTimeMillis() - 60_000L)
     }
 
     private fun saveToday() {
         val prefs = getSharedPreferences("usage_data", Context.MODE_PRIVATE)
-        val edit = prefs.edit().clear()
+        database.saveDay(storedDay, totals, lastUsed)
+        val edit = prefs.edit()
             .putString("day", storedDay)
             .putString("recency", recency.joinToString("|"))
             .putLong("last_event_query", lastEventQuery)
-        totals.forEach { (pkg, millis) -> edit.putLong("total:$pkg", millis) }
+            .putString("foreground_package", foregroundPackage)
+            .putLong("foreground_since", foregroundSince)
         edit.apply()
     }
 
@@ -128,9 +135,15 @@ class UsageOverlayService : Service() {
         val key = todayKey(now)
         if (storedDay == key) return
         val midnight = startOfToday(now)
+        val activePackage = foregroundPackage
+        if (activePackage != null && foregroundSince > 0L && midnight > foregroundSince) {
+            totals[activePackage] = (totals[activePackage] ?: 0L) + (midnight - foregroundSince)
+        }
+        database.saveDay(storedDay, totals, lastUsed)
         totals.clear()
+        lastUsed.clear()
         recency.clear()
-        foregroundSince = if (foregroundPackage != null) midnight else 0L
+        foregroundSince = if (activePackage != null) midnight else 0L
         storedDay = key
     }
 
@@ -179,6 +192,7 @@ class UsageOverlayService : Service() {
                         foregroundSince = maxOf(timestamp, todayStart)
                     }
                     addToRecency(pkg)
+                    lastUsed[pkg] = timestamp
                 }
                 UsageEvents.Event.MOVE_TO_BACKGROUND,
                 UsageEvents.Event.ACTIVITY_PAUSED -> {
@@ -271,6 +285,7 @@ class UsageOverlayService : Service() {
             }
         }
         overlay = null
+        if (::database.isInitialized) database.closeDatabase()
         super.onDestroy()
     }
 
