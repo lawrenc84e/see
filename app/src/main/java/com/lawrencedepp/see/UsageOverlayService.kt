@@ -342,15 +342,17 @@ class UsageOverlayService : Service() {
             lastInstalledRefresh = now
         }
         val manager = getSystemService(USAGE_STATS_SERVICE) as UsageStatsManager
-        val from = lastEventQuery.takeIf { it > 0L } ?: maxOf(startOfToday(now), now - 60_000L)
-        val events = manager.queryEvents(from.coerceAtMost(now), now)
+        val from = if (lastEventQuery > 0L && lastEventQuery <= now) lastEventQuery
+            else maxOf(startOfToday(now), now - 60_000L)
+        val events = manager.queryEvents(from, now)
         val event = UsageEvents.Event()
         val todayStart = startOfToday(now)
 
         while (events.hasNextEvent()) {
             events.getNextEvent(event)
             val timestamp = event.timeStamp
-            val eventElapsed = (SystemClock.elapsedRealtime() - (now - timestamp)).coerceAtLeast(0L)
+            val elapsedNow = SystemClock.elapsedRealtime()
+            val eventElapsed = (elapsedNow - (now - timestamp)).coerceIn(0L, elapsedNow)
             when (event.eventType) {
                 UsageEvents.Event.SCREEN_NON_INTERACTIVE -> {
                     screenInteractive = false
