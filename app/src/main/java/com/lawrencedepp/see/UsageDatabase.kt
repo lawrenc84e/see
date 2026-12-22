@@ -8,11 +8,13 @@ import android.database.sqlite.SQLiteOpenHelper
 data class DailyUsageRow(
     val packageName: String,
     val durationMs: Long,
-    val lastUsedMs: Long
+    val lastUsedMs: Long,
+    val firstUsedMs: Long = lastUsedMs
 )
 
-class UsageDatabase(context: Context) : SQLiteOpenHelper(context, "see_usage.db", null, 1) {
+class UsageDatabase(context: Context) : SQLiteOpenHelper(context, "see_usage.db", null, 2) {
     private val appContext = context.applicationContext
+
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
             """CREATE TABLE daily_usage (
@@ -20,15 +22,26 @@ class UsageDatabase(context: Context) : SQLiteOpenHelper(context, "see_usage.db"
                 package_name TEXT NOT NULL,
                 duration_ms INTEGER NOT NULL DEFAULT 0,
                 last_used_ms INTEGER NOT NULL DEFAULT 0,
+                first_used_ms INTEGER NOT NULL DEFAULT 0,
                 PRIMARY KEY(day_key, package_name)
             )""".trimIndent()
         )
         db.execSQL("CREATE INDEX daily_usage_day_idx ON daily_usage(day_key)")
     }
 
-    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        if (oldVersion < 2) {
+            db.execSQL("ALTER TABLE daily_usage ADD COLUMN first_used_ms INTEGER NOT NULL DEFAULT 0")
+            db.execSQL("UPDATE daily_usage SET first_used_ms = last_used_ms WHERE first_used_ms = 0")
+        }
+    }
 
-    fun saveDay(dayKey: String, totals: Map<String, Long>, lastUsed: Map<String, Long>) {
+    fun saveDay(
+        dayKey: String,
+        totals: Map<String, Long>,
+        lastUsed: Map<String, Long>,
+        firstUsed: Map<String, Long> = emptyMap()
+    ) {
         val db = writableDatabase
         db.beginTransaction()
         try {
@@ -38,6 +51,7 @@ class UsageDatabase(context: Context) : SQLiteOpenHelper(context, "see_usage.db"
                     put("package_name", pkg)
                     put("duration_ms", duration.coerceAtLeast(0L))
                     put("last_used_ms", lastUsed[pkg] ?: 0L)
+                    put("first_used_ms", firstUsed[pkg] ?: lastUsed[pkg] ?: 0L)
                 }
                 db.insertWithOnConflict("daily_usage", null, values, SQLiteDatabase.CONFLICT_REPLACE)
             }
@@ -51,7 +65,7 @@ class UsageDatabase(context: Context) : SQLiteOpenHelper(context, "see_usage.db"
         val rows = mutableListOf<DailyUsageRow>()
         readableDatabase.query(
             "daily_usage",
-            arrayOf("package_name", "duration_ms", "last_used_ms"),
+            arrayOf("package_name", "duration_ms", "last_used_ms", "first_used_ms"),
             "day_key = ?",
             arrayOf(dayKey),
             null, null,
@@ -61,18 +75,18 @@ class UsageDatabase(context: Context) : SQLiteOpenHelper(context, "see_usage.db"
                 rows += DailyUsageRow(
                     cursor.getString(0),
                     cursor.getLong(1),
-                    cursor.getLong(2)
+                    cursor.getLong(2),
+                    cursor.getLong(3)
                 )
             }
         }
         return rows
     }
 
-
     fun readRange(startDay: String, endDay: String): List<DailyUsageRow> {
         val rows = mutableListOf<DailyUsageRow>()
         readableDatabase.rawQuery(
-            """SELECT package_name, SUM(duration_ms), MAX(last_used_ms)
+            """SELECT package_name, SUM(duration_ms), MAX(last_used_ms), MIN(first_used_ms)
                FROM daily_usage
                WHERE day_key BETWEEN ? AND ?
                GROUP BY package_name
@@ -80,7 +94,7 @@ class UsageDatabase(context: Context) : SQLiteOpenHelper(context, "see_usage.db"
             arrayOf(startDay, endDay)
         ).use { cursor ->
             while (cursor.moveToNext()) {
-                rows += DailyUsageRow(cursor.getString(0), cursor.getLong(1), cursor.getLong(2))
+                rows += DailyUsageRow(cursor.getString(0), cursor.getLong(1), cursor.getLong(2), cursor.getLong(3))
             }
         }
         return rows
