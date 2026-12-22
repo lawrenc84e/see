@@ -582,12 +582,12 @@ class UsageOverlayService : Service() {
                     orientation = LinearLayout.VERTICAL
                     gravity = Gravity.CENTER
                 }
-                val icon = try {
-                    ImageView(this).apply {
-                        setImageDrawable(packageManager.getApplicationIcon(pkg))
-                        layoutParams = LinearLayout.LayoutParams(dp(42), dp(42))
-                    }
-                } catch (_: Exception) { null }
+                val icon = ImageView(this).apply {
+                    val drawable = try { packageManager.getApplicationIcon(pkg) }
+                    catch (_: Exception) { packageManager.defaultActivityIcon }
+                    setImageDrawable(drawable)
+                    layoutParams = LinearLayout.LayoutParams(dp(42), dp(42))
+                }
                 if (icon != null) {
                     container.addView(icon)
                 }
