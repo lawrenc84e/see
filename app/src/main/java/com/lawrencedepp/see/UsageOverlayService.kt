@@ -523,6 +523,7 @@ class UsageOverlayService : Service() {
         val iconAlpha = overlayPrefs.getInt("icon_alpha", 100).coerceIn(0, 100) / 100f
         val textAlpha = overlayPrefs.getInt("text_alpha", 100).coerceIn(0, 100) / 100f
         val itemGap = overlayPrefs.getInt("item_gap", 16).coerceIn(0, 48)
+        val iconTextGap = overlayPrefs.getInt("icon_text_gap", 0).coerceIn(0, 24)
         val textColor = overlayPrefs.getInt("text_color", android.graphics.Color.WHITE)
         val shadow = overlayPrefs.getInt("text_shadow", 2).coerceIn(0, 10).toFloat()
         overlayItems.forEach { overlayItem ->
@@ -557,6 +558,7 @@ class UsageOverlayService : Service() {
                 setTextColor(textColor)
                 alpha = textAlpha
                 if (shadow > 0f) setShadowLayer(shadow, 0f, 1f, android.graphics.Color.BLACK)
+                layoutParams = LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(iconTextGap) }
             })
             view.addView(item)
         }
