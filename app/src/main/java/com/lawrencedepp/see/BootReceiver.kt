@@ -25,6 +25,7 @@ class BootReceiver : BroadcastReceiver() {
         if (!prefs.getBoolean("auto_start", true)) return
         if (!hasUsageAccess(context)) return
         if (Build.VERSION.SDK_INT >= 23 && !Settings.canDrawOverlays(context)) return
+        if (!MediaAccess.isGranted(context)) return
         try {
             ContextCompat.startForegroundService(context, Intent(context, UsageOverlayService::class.java))
         } catch (_: Exception) {
