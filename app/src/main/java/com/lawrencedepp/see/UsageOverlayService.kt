@@ -9,6 +9,7 @@ import android.app.usage.UsageEvents
 import android.app.usage.UsageStatsManager
 import android.content.Context
 import android.content.Intent
+import android.view.inputmethod.InputMethodManager
 import android.graphics.PixelFormat
 import android.graphics.Typeface
 import android.os.Build
@@ -59,6 +60,10 @@ class UsageOverlayService : Service() {
     private data class OverlayItem(val packageName: String, val durationMs: Long)
     @Volatile private var overlayItems: List<OverlayItem> = emptyList()
     @Volatile private var overlayForegroundPackage: String? = null
+    @Volatile private var keyboardVisible = false
+    private val keyboardPackages: Set<String> by lazy {
+        (getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager).enabledInputMethodList.map { it.packageName }.toSet()
+    }
     private val homePackages: Set<String> by lazy {
         val homeIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
         packageManager.queryIntentActivities(homeIntent, 0).mapNotNull { it.activityInfo?.packageName }.toSet()
@@ -320,6 +325,13 @@ class UsageOverlayService : Service() {
             val pkg = event.packageName ?: continue
             val timestamp = event.timeStamp
             val eventElapsed = (SystemClock.elapsedRealtime() - (now - timestamp)).coerceAtLeast(0L)
+            if (pkg in keyboardPackages) {
+                when (event.eventType) {
+                    UsageEvents.Event.MOVE_TO_FOREGROUND, UsageEvents.Event.ACTIVITY_RESUMED -> keyboardVisible = true
+                    UsageEvents.Event.MOVE_TO_BACKGROUND, UsageEvents.Event.ACTIVITY_PAUSED -> keyboardVisible = false
+                }
+                continue
+            }
             if (pkg in homePackages) {
                 closeForeground(timestamp, eventElapsed)
                 continue
@@ -448,7 +460,7 @@ class UsageOverlayService : Service() {
             view.addView(item)
         }
         val hideForCurrentApp = overlayForegroundPackage in hiddenOverlayPackages()
-        view.visibility = if (overlayItems.isEmpty() || !overlayPrefs.getBoolean("overlay_enabled", true) || hideForCurrentApp) View.GONE else View.VISIBLE
+        view.visibility = if (overlayItems.isEmpty() || !overlayPrefs.getBoolean("overlay_enabled", true) || hideForCurrentApp || keyboardVisible) View.GONE else View.VISIBLE
         val params = view.layoutParams as? WindowManager.LayoutParams
         if (params != null) {
             val landscape = resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
