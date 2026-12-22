@@ -128,9 +128,8 @@ class UsageHistoryActivity : ComponentActivity() {
                 end.set(Calendar.DAY_OF_MONTH, end.getActualMaximum(Calendar.DAY_OF_MONTH))
                 previousStart.timeInMillis = start.timeInMillis
                 previousStart.add(Calendar.MONTH, -1)
-                previousEnd.timeInMillis = end.timeInMillis
-                previousEnd.add(Calendar.MONTH, -1)
                 previousStart.set(Calendar.DAY_OF_MONTH, 1)
+                previousEnd.timeInMillis = previousStart.timeInMillis
                 previousEnd.set(Calendar.DAY_OF_MONTH, previousEnd.getActualMaximum(Calendar.DAY_OF_MONTH))
                 dateButton.text = "الشهر: ${SimpleDateFormat("MMMM yyyy", Locale.getDefault()).format(start.time)}"
             }
