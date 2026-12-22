@@ -47,7 +47,7 @@ class SettingsActivity : ComponentActivity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(18), dp(24), dp(18), dp(20))
             setBackgroundColor(ContextCompat.getColor(this@SettingsActivity, R.color.see_background))
-            layoutDirection = android.view.View.LAYOUT_DIRECTION_LOCALE
+            layoutDirection = SeeText.layoutDirection(this@SettingsActivity)
         }
         root.addView(TextView(this).apply {
             text = "إعدادات See"
@@ -59,7 +59,18 @@ class SettingsActivity : ComponentActivity() {
         scroll.addView(body)
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
 
-        addSection(body, "التشغيل")
+        addSection(body, SeeText.t(this, "لغة التطبيق", "App language"))
+        val language = RadioGroup(this).apply { orientation = RadioGroup.VERTICAL }
+        language.addView(RadioButton(this).apply { id = 1; text = "العربية"; setTextColor(Color.WHITE) })
+        language.addView(RadioButton(this).apply { id = 2; text = "English"; setTextColor(Color.WHITE) })
+        language.check(if (prefs.getString("language", "ar") == "en") 2 else 1)
+        language.setOnCheckedChangeListener { _, checked ->
+            prefs.edit().putString("language", if (checked == 2) "en" else "ar").apply()
+            recreate()
+        }
+        body.addView(language)
+
+        addSection(body, SeeText.t(this, "التشغيل", "Startup"))
         body.addView(Switch(this).apply {
             text = "التشغيل التلقائي بعد إعادة تشغيل الهاتف"
             setTextColor(ContextCompat.getColor(this@SettingsActivity, R.color.see_text))
