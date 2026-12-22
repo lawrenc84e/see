@@ -83,7 +83,7 @@ class UsageOverlayService : Service() {
         val notification: Notification = NotificationCompat.Builder(this, "see_service")
             .setSmallIcon(R.drawable.ic_see)
             .setContentTitle("See")
-            .setContentText("الخدمة تعمل في الخلفية")
+            .setContentText(SeeText.t(this, "الخدمة تعمل في الخلفية", "Running in the background"))
             .setOngoing(true)
             .setSilent(true)
             .build()
@@ -374,9 +374,9 @@ class UsageOverlayService : Service() {
             } else 0L
             val minutes = ((totals[pkg] ?: 0L) + active) / 60_000L
             val label = if (minutes < 60L) {
-                "${minutes}د"
+                SeeText.t(this, "${minutes}د", "${minutes}m")
             } else {
-                "${minutes / 60}س ${minutes % 60}د"
+                SeeText.t(this, "${minutes / 60}س ${minutes % 60}د", "${minutes / 60}h ${minutes % 60}m")
             }
             item.addView(TextView(this).apply {
                 text = label
