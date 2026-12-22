@@ -420,7 +420,7 @@ class UsageOverlayService : Service() {
             })
             view.addView(item)
         }
-        view.visibility = if (recency.isEmpty()) View.GONE else View.VISIBLE
+        view.visibility = if (recency.isEmpty() || !overlayPrefs.getBoolean("overlay_enabled", true)) View.GONE else View.VISIBLE
         val params = view.layoutParams as? WindowManager.LayoutParams
         if (params != null) {
             val landscape = resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
