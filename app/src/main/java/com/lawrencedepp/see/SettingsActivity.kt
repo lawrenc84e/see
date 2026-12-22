@@ -85,12 +85,13 @@ class SettingsActivity : ComponentActivity() {
         addSlider(body, SeeText.t(this, "شفافية نص المدد", "Duration text opacity"), "text_alpha", 100, 100, "٪")
         addSlider(body, SeeText.t(this, "المسافة بين الأيقونات", "Icon spacing"), "item_gap", 48, 16, "dp")
         addSlider(body, SeeText.t(this, "ظل نص المدد", "Duration text shadow"), "text_shadow", 10, 2, "")
+        val overlayPrefs = getSharedPreferences("overlay_settings", MODE_PRIVATE)
         val textColors = RadioGroup(this).apply { orientation = RadioGroup.VERTICAL }
         textColors.addView(RadioButton(this).apply { id = 0; text = SeeText.t(this@SettingsActivity, "تلقائي (أبيض مع ظل)", "Automatic (white with shadow)"); setTextColor(Color.WHITE) })
         textColors.addView(RadioButton(this).apply { id = 1; text = SeeText.t(this@SettingsActivity, "أبيض", "White"); setTextColor(Color.WHITE) })
         textColors.addView(RadioButton(this).apply { id = 2; text = SeeText.t(this@SettingsActivity, "أسود", "Black"); setTextColor(Color.WHITE) })
         textColors.addView(RadioButton(this).apply { id = 3; text = SeeText.t(this@SettingsActivity, "بنفسجي", "Purple"); setTextColor(Color.WHITE) })
-        textColors.check(prefs.getInt("text_color_choice", 0))
+        textColors.check(overlayPrefs.getInt("text_color_choice", 0))
         textColors.setOnCheckedChangeListener { _, choice ->
             val color = when (choice) {
                 2 -> Color.BLACK
