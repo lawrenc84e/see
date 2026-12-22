@@ -12,6 +12,7 @@ data class DailyUsageRow(
 )
 
 class UsageDatabase(context: Context) : SQLiteOpenHelper(context, "see_usage.db", null, 1) {
+    private val appContext = context.applicationContext
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
             """CREATE TABLE daily_usage (
@@ -105,7 +106,7 @@ class UsageDatabase(context: Context) : SQLiteOpenHelper(context, "see_usage.db"
     }
 
     private fun requestCurrentDayReset() {
-        val prefs = context.getSharedPreferences("usage_data", Context.MODE_PRIVATE)
+        val prefs = appContext.getSharedPreferences("usage_data", Context.MODE_PRIVATE)
         prefs.edit().putLong("clear_generation", prefs.getLong("clear_generation", 0L) + 1L).apply()
     }
 
