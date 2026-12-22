@@ -50,7 +50,7 @@ class SettingsActivity : ComponentActivity() {
             layoutDirection = SeeText.layoutDirection(this@SettingsActivity)
         }
         root.addView(TextView(this).apply {
-            text = "إعدادات See"
+            text = SeeText.t(this@SettingsActivity, "إعدادات See", "See settings")
             textSize = 25f
             setTextColor(ContextCompat.getColor(this@SettingsActivity, R.color.see_text))
         })
@@ -72,7 +72,7 @@ class SettingsActivity : ComponentActivity() {
 
         addSection(body, SeeText.t(this, "التشغيل", "Startup"))
         body.addView(Switch(this).apply {
-            text = "التشغيل التلقائي بعد إعادة تشغيل الهاتف"
+            text = SeeText.t(this@SettingsActivity, "التشغيل التلقائي بعد إعادة تشغيل الهاتف", "Start automatically after reboot")
             setTextColor(ContextCompat.getColor(this@SettingsActivity, R.color.see_text))
             isChecked = prefs.getBoolean("auto_start", true)
             setOnCheckedChangeListener { _, checked ->
@@ -80,16 +80,16 @@ class SettingsActivity : ComponentActivity() {
             }
         })
 
-        addSection(body, "مظهر الشريط العائم")
-        addSlider(body, "شفافية الأيقونات", "icon_alpha", 100, 100, "٪")
-        addSlider(body, "شفافية نص المدد", "text_alpha", 100, 100, "٪")
-        addSlider(body, "المسافة بين الأيقونات", "item_gap", 48, 16, "dp")
-        addSlider(body, "ظل نص المدد", "text_shadow", 10, 2, "")
+        addSection(body, SeeText.t(this, "مظهر الشريط العائم", "Overlay appearance"))
+        addSlider(body, SeeText.t(this, "شفافية الأيقونات", "Icon opacity"), "icon_alpha", 100, 100, "٪")
+        addSlider(body, SeeText.t(this, "شفافية نص المدد", "Duration text opacity"), "text_alpha", 100, 100, "٪")
+        addSlider(body, SeeText.t(this, "المسافة بين الأيقونات", "Icon spacing"), "item_gap", 48, 16, "dp")
+        addSlider(body, SeeText.t(this, "ظل نص المدد", "Duration text shadow"), "text_shadow", 10, 2, "")
         val textColors = RadioGroup(this).apply { orientation = RadioGroup.VERTICAL }
-        textColors.addView(RadioButton(this).apply { id = 0; text = "تلقائي (أبيض مع ظل)"; setTextColor(Color.WHITE) })
-        textColors.addView(RadioButton(this).apply { id = 1; text = "أبيض"; setTextColor(Color.WHITE) })
-        textColors.addView(RadioButton(this).apply { id = 2; text = "أسود"; setTextColor(Color.WHITE) })
-        textColors.addView(RadioButton(this).apply { id = 3; text = "بنفسجي"; setTextColor(Color.WHITE) })
+        textColors.addView(RadioButton(this).apply { id = 0; text = SeeText.t(this@SettingsActivity, "تلقائي (أبيض مع ظل)", "Automatic (white with shadow)"); setTextColor(Color.WHITE) })
+        textColors.addView(RadioButton(this).apply { id = 1; text = SeeText.t(this@SettingsActivity, "أبيض", "White"); setTextColor(Color.WHITE) })
+        textColors.addView(RadioButton(this).apply { id = 2; text = SeeText.t(this@SettingsActivity, "أسود", "Black"); setTextColor(Color.WHITE) })
+        textColors.addView(RadioButton(this).apply { id = 3; text = SeeText.t(this@SettingsActivity, "بنفسجي", "Purple"); setTextColor(Color.WHITE) })
         textColors.check(prefs.getInt("text_color_choice", 0))
         textColors.setOnCheckedChangeListener { _, choice ->
             val color = when (choice) {
@@ -102,7 +102,7 @@ class SettingsActivity : ComponentActivity() {
         }
         body.addView(textColors)
 
-        addSection(body, "موضع الشريط")
+        addSection(body, SeeText.t(this, "موضع الشريط", "Overlay position"))
         val preview = FrameLayout(this).apply {
             setBackgroundColor(Color.rgb(38, 34, 57))
             layoutParams = LinearLayout.LayoutParams(-1, dp(280))
@@ -161,7 +161,7 @@ class SettingsActivity : ComponentActivity() {
         }
         body.addView(preview)
         body.addView(android.widget.Button(this).apply {
-            text = "معاينة الموضع المحفوظ"
+            text = SeeText.t(this@SettingsActivity, "معاينة الموضع المحفوظ", "Preview saved position")
             setOnClickListener {
                 val landscape = resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
                 previewX = prefs.getFloat(if (landscape) "landscape_x" else "portrait_x", 0.5f)
@@ -170,7 +170,7 @@ class SettingsActivity : ComponentActivity() {
             }
         })
         body.addView(android.widget.Button(this).apply {
-            text = "حفظ موضع الشريط"
+            text = SeeText.t(this@SettingsActivity, "حفظ موضع الشريط", "Save overlay position")
             setOnClickListener {
                 val landscape = resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
                 prefs.edit()
@@ -180,34 +180,34 @@ class SettingsActivity : ComponentActivity() {
             }
         })
         body.addView(TextView(this).apply {
-            text = "يمكن حفظ موضع مستقل للوضع العمودي وآخر للأفقي. اسحب الشريط داخل المعاينة ثم احفظه."
+            text = SeeText.t(this@SettingsActivity, "يمكن حفظ موضع مستقل للوضع العمودي وآخر للأفقي. اسحب الشريط داخل المعاينة ثم احفظه.", "Separate positions can be saved for portrait and landscape. Drag the sample in the preview and save it.")
             textSize = 12f
             setTextColor(ContextCompat.getColor(this@SettingsActivity, R.color.see_secondary_text))
         })
 
-        addSection(body, "تتبّع تشغيل الوسائط في الخلفية")
+        addSection(body, SeeText.t(this, "تتبّع تشغيل الوسائط في الخلفية", "Background media playback tracking"))
         body.addView(TextView(this).apply {
-            text = if (MediaAccess.isGranted(this@SettingsActivity)) "إذن رصد الوسائط مفعّل" else "إذن رصد الوسائط غير مفعّل"
+            text = if (MediaAccess.isGranted(this@SettingsActivity)) SeeText.t(this@SettingsActivity, "إذن رصد الوسائط مفعّل", "Media access is enabled") else SeeText.t(this@SettingsActivity, "إذن رصد الوسائط غير مفعّل", "Media access is not enabled")
             setTextColor(ContextCompat.getColor(this@SettingsActivity, R.color.see_text))
             textSize = 14f
         })
         body.addView(android.widget.Button(this).apply {
-            text = "إدارة إذن رصد الوسائط"
+            text = SeeText.t(this@SettingsActivity, "إدارة إذن رصد الوسائط", "Manage media access")
             setOnClickListener { startActivity(android.content.Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
         })
 
-        addSection(body, "ملفات إعدادات الشريط")
+        addSection(body, SeeText.t(this, "ملفات إعدادات الشريط", "Overlay profiles"))
         body.addView(TextView(this).apply {
-            text = "الملف النشط: ${profiles.active()}"
+            text = SeeText.t(this@SettingsActivity, "الملف النشط: ${profiles.active()}", "Active profile: ${profiles.active()}")
             setTextColor(ContextCompat.getColor(this@SettingsActivity, R.color.see_text))
             textSize = 14f
         })
         body.addView(android.widget.Button(this).apply {
-            text = "التبديل بين الملفات"
+            text = SeeText.t(this@SettingsActivity, "التبديل بين الملفات", "Switch profile")
             setOnClickListener {
                 val names = profiles.names()
                 AlertDialog.Builder(this@SettingsActivity)
-                    .setTitle("اختر ملف الإعدادات")
+                    .setTitle(SeeText.t(this@SettingsActivity, "اختر ملف الإعدادات", "Choose a profile"))
                     .setItems(names.toTypedArray()) { _, which ->
                         profiles.switchTo(names[which])
                         recreate()
@@ -215,57 +215,57 @@ class SettingsActivity : ComponentActivity() {
             }
         })
         body.addView(android.widget.Button(this).apply {
-            text = "إنشاء ملف جديد"
-            setOnClickListener { showProfileNameDialog("إنشاء ملف إعدادات") { name ->
+            text = SeeText.t(this@SettingsActivity, "إنشاء ملف جديد", "Create profile")
+            setOnClickListener { showProfileNameDialog(SeeText.t(this@SettingsActivity, "إنشاء ملف إعدادات", "Create profile")) { name ->
                 if (profiles.create(name)) recreate()
-                else AlertDialog.Builder(this@SettingsActivity).setMessage("الاسم مستخدم أو غير صالح").setPositiveButton("حسناً", null).show()
+                else AlertDialog.Builder(this@SettingsActivity).setMessage(SeeText.t(this@SettingsActivity, "الاسم مستخدم أو غير صالح", "Name is already used or invalid")).setPositiveButton("حسناً", null).show()
             } }
         })
         body.addView(android.widget.Button(this).apply {
-            text = "إعادة تسمية الملف النشط"
-            setOnClickListener { showProfileNameDialog("إعادة تسمية الملف") { name ->
+            text = SeeText.t(this@SettingsActivity, "إعادة تسمية الملف النشط", "Rename active profile")
+            setOnClickListener { showProfileNameDialog(SeeText.t(this@SettingsActivity, "إعادة تسمية الملف", "Rename profile")) { name ->
                 if (profiles.rename(name)) recreate()
-                else AlertDialog.Builder(this@SettingsActivity).setMessage("الاسم مستخدم أو غير صالح").setPositiveButton("حسناً", null).show()
+                else AlertDialog.Builder(this@SettingsActivity).setMessage(SeeText.t(this@SettingsActivity, "الاسم مستخدم أو غير صالح", "Name is already used or invalid")).setPositiveButton("حسناً", null).show()
             } }
         })
         body.addView(android.widget.Button(this).apply {
-            text = "حذف الملف النشط"
+            text = SeeText.t(this@SettingsActivity, "حذف الملف النشط", "Delete active profile")
             setOnClickListener {
                 AlertDialog.Builder(this@SettingsActivity)
-                    .setMessage("هل تريد حذف ملف الإعدادات النشط؟")
-                    .setNegativeButton("إلغاء", null)
-                    .setPositiveButton("حذف") { _, _ ->
+                    .setMessage(SeeText.t(this@SettingsActivity, "هل تريد حذف ملف الإعدادات النشط؟", "Delete the active profile?"))
+                    .setNegativeButton(SeeText.t(this@SettingsActivity, "إلغاء", "Cancel"), null)
+                    .setPositiveButton(SeeText.t(this@SettingsActivity, "حذف", "Delete")) { _, _ ->
                         if (profiles.deleteActive()) recreate()
                     }.show()
             }
         })
 
-        addSection(body, "تصميم الإحصائيات")
+        addSection(body, SeeText.t(this, "تصميم الإحصائيات", "Statistics design"))
         val design = RadioGroup(this).apply { orientation = RadioGroup.VERTICAL }
-        design.addView(RadioButton(this).apply { id = 1; text = "Minimal — هادئ وبسيط"; setTextColor(Color.WHITE) })
-        design.addView(RadioButton(this).apply { id = 2; text = "لوحة تحكم احترافية"; setTextColor(Color.WHITE) })
+        design.addView(RadioButton(this).apply { id = 1; text = SeeText.t(this@SettingsActivity, "Minimal — هادئ وبسيط", "Minimal — calm and simple"); setTextColor(Color.WHITE) })
+        design.addView(RadioButton(this).apply { id = 2; text = SeeText.t(this@SettingsActivity, "لوحة تحكم احترافية", "Professional dashboard"); setTextColor(Color.WHITE) })
         design.check(prefs.getInt("stats_design", 1))
         design.setOnCheckedChangeListener { _, checked ->
             prefs.edit().putInt("stats_design", checked).apply()
         }
         body.addView(design)
 
-        addSection(body, "ترتيب التطبيقات")
+        addSection(body, SeeText.t(this, "ترتيب التطبيقات", "App sorting"))
         val sorting = RadioGroup(this).apply { orientation = RadioGroup.VERTICAL }
-        sorting.addView(RadioButton(this).apply { id = 1; text = "حسب آخر استخدام"; setTextColor(Color.WHITE) })
-        sorting.addView(RadioButton(this).apply { id = 2; text = "حسب الأكثر استخداماً"; setTextColor(Color.WHITE) })
+        sorting.addView(RadioButton(this).apply { id = 1; text = SeeText.t(this@SettingsActivity, "حسب آخر استخدام", "Most recently used"); setTextColor(Color.WHITE) })
+        sorting.addView(RadioButton(this).apply { id = 2; text = SeeText.t(this@SettingsActivity, "حسب الأكثر استخداماً", "Most used"); setTextColor(Color.WHITE) })
         sorting.check(prefs.getInt("sort_order", 2))
         sorting.setOnCheckedChangeListener { _, checked ->
             prefs.edit().putInt("sort_order", checked).apply()
         }
         body.addView(sorting)
 
-        addSection(body, "الاحتفاظ بالسجلات")
+        addSection(body, SeeText.t(this, "الاحتفاظ بالسجلات", "History retention"))
         val retention = RadioGroup(this).apply { orientation = RadioGroup.VERTICAL }
-        retention.addView(RadioButton(this).apply { id = 0; text = "الاحتفاظ بلا حد زمني"; setTextColor(Color.WHITE) })
-        retention.addView(RadioButton(this).apply { id = 30; text = "آخر 30 يوماً"; setTextColor(Color.WHITE) })
-        retention.addView(RadioButton(this).apply { id = 90; text = "آخر 90 يوماً"; setTextColor(Color.WHITE) })
-        retention.addView(RadioButton(this).apply { id = 365; text = "آخر 365 يوماً"; setTextColor(Color.WHITE) })
+        retention.addView(RadioButton(this).apply { id = 0; text = SeeText.t(this@SettingsActivity, "الاحتفاظ بلا حد زمني", "Keep indefinitely"); setTextColor(Color.WHITE) })
+        retention.addView(RadioButton(this).apply { id = 30; text = SeeText.t(this@SettingsActivity, "آخر 30 يوماً", "Last 30 days"); setTextColor(Color.WHITE) })
+        retention.addView(RadioButton(this).apply { id = 90; text = SeeText.t(this@SettingsActivity, "آخر 90 يوماً", "Last 90 days"); setTextColor(Color.WHITE) })
+        retention.addView(RadioButton(this).apply { id = 365; text = SeeText.t(this@SettingsActivity, "آخر 365 يوماً", "Last 365 days"); setTextColor(Color.WHITE) })
         retention.check(prefs.getInt("retention_days", 0))
         retention.setOnCheckedChangeListener { _, days ->
             prefs.edit().putInt("retention_days", days).apply()
@@ -277,20 +277,20 @@ class SettingsActivity : ComponentActivity() {
         body.addView(retention)
 
         body.addView(android.widget.Button(this).apply {
-            text = "حذف جميع سجلات الاستخدام"
+            text = SeeText.t(this@SettingsActivity, "حذف جميع سجلات الاستخدام", "Delete all usage records")
             setOnClickListener {
                 AlertDialog.Builder(this@SettingsActivity)
-                    .setTitle("حذف جميع السجلات؟")
-                    .setMessage("سيتم حذف بيانات الاستخدام فقط، ولن تتأثر إعدادات See.")
-                    .setNegativeButton("إلغاء", null)
-                    .setPositiveButton("حذف") { _, _ -> database.deleteAll() }
+                    .setTitle(SeeText.t(this@SettingsActivity, "حذف جميع السجلات؟", "Delete all records?"))
+                    .setMessage(SeeText.t(this@SettingsActivity, "سيتم حذف بيانات الاستخدام فقط، ولن تتأثر إعدادات See.", "Only usage data will be deleted. See settings will remain unchanged."))
+                    .setNegativeButton(SeeText.t(this@SettingsActivity, "إلغاء", "Cancel"), null)
+                    .setPositiveButton(SeeText.t(this@SettingsActivity, "حذف", "Delete")) { _, _ -> database.deleteAll() }
                     .show()
             }
         })
 
-        addSection(body, "استثناء تطبيقات من التسجيل والشريط")
+        addSection(body, SeeText.t(this, "استثناء تطبيقات من التسجيل والشريط", "Exclude apps from tracking and overlay"))
         appSearch = EditText(this).apply {
-            hint = "ابحث عن تطبيق"
+            hint = SeeText.t(this@SettingsActivity, "ابحث عن تطبيق", "Search apps")
             isSingleLine = true
             setTextColor(ContextCompat.getColor(this@SettingsActivity, R.color.see_text))
             setHintTextColor(ContextCompat.getColor(this@SettingsActivity, R.color.see_secondary_text))
@@ -317,12 +317,12 @@ class SettingsActivity : ComponentActivity() {
 
 
     private fun showProfileNameDialog(title: String, onSave: (String) -> Unit) {
-        val field = EditText(this).apply { hint = "اسم الملف" }
+        val field = EditText(this).apply { hint = SeeText.t(this@SettingsActivity, "اسم الملف", "Profile name") }
         AlertDialog.Builder(this)
             .setTitle(title)
             .setView(field)
-            .setNegativeButton("إلغاء", null)
-            .setPositiveButton("حفظ") { _, _ -> onSave(field.text?.toString().orEmpty()) }
+            .setNegativeButton(SeeText.t(this@SettingsActivity, "إلغاء", "Cancel"), null)
+            .setPositiveButton(SeeText.t(this@SettingsActivity, "حفظ", "Save")) { _, _ -> onSave(field.text?.toString().orEmpty()) }
             .show()
     }
 
@@ -336,7 +336,7 @@ class SettingsActivity : ComponentActivity() {
             this.max = max
             progress = prefs.getInt(key, default).coerceIn(0, max)
         }
-        fun updateLabel(value: Int) { label.text = "$title: $value$suffix" }
+        fun updateLabel(value: Int) { label.text = "${SeeText.t(this@SettingsActivity, title, title)}: $value$suffix" }
         updateLabel(seek.progress)
         seek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(bar: SeekBar?, value: Int, fromUser: Boolean) {
