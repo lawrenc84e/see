@@ -1,7 +1,6 @@
 package com.lawrencedepp.see
 
 import android.app.Notification
-import android.media.session.MediaSessionManager
 import android.content.ComponentName
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -16,7 +15,6 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.SystemClock
-import android.media.session.PlaybackState
 import android.provider.Settings
 import android.view.Gravity
 import android.view.View
@@ -187,12 +185,19 @@ class UsageOverlayService : Service() {
         val playingPackages = try {
             if (!MediaAccess.isGranted(this)) emptySet()
             else {
-                val manager = getSystemService(Context.MEDIA_SESSION_SERVICE) as MediaSessionManager
-                manager.getActiveSessions(ComponentName(this, SeeMediaNotificationListener::class.java))
-                    .filter { it.playbackState?.state == PlaybackState.STATE_PLAYING }
-                    .map { it.packageName }
-                    .filter { it != foregroundPackage && it !in excludedPackages() && it !in homePackages }
-                    .toSet()
+                val manager = getSystemService("media_session") ?: return emptySet()
+                @Suppress("UNCHECKED_CAST")
+                val controllers = manager.javaClass
+                    .getMethod("getActiveSessions", ComponentName::class.java)
+                    .invoke(manager, ComponentName(this, SeeMediaNotificationListener::class.java)) as? List<Any>
+                    ?: emptyList()
+                controllers.mapNotNull { controller ->
+                    val state = controller.javaClass.getMethod("getPlaybackState").invoke(controller)
+                    val stateValue = state?.javaClass?.getMethod("getState")?.invoke(state) as? Int
+                    if (stateValue == 3) {
+                        controller.javaClass.getMethod("getPackageName").invoke(controller) as? String
+                    } else null
+                }.filter { it != foregroundPackage && it !in excludedPackages() && it !in homePackages }.toSet()
             }
         } catch (_: SecurityException) {
             emptySet()
