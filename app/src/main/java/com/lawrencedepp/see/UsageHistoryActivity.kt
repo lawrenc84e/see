@@ -74,7 +74,7 @@ class UsageHistoryActivity : ComponentActivity() {
         search = EditText(this).apply {
             hint = "ابحث عن تطبيق"
             textSize = 15f
-            singleLine = true
+            isSingleLine = true
             setTextColor(ContextCompat.getColor(this@UsageHistoryActivity, R.color.see_text))
             setHintTextColor(ContextCompat.getColor(this@UsageHistoryActivity, R.color.see_secondary_text))
             addTextChangedListener(object : TextWatcher {
