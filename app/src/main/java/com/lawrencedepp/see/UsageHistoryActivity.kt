@@ -184,7 +184,10 @@ class UsageHistoryActivity : ComponentActivity() {
             })
             return
         }
-        visible.sortedByDescending { it.durationMs }.forEach { row ->
+        val sortOrder = getSharedPreferences("see_settings", MODE_PRIVATE).getInt("sort_order", 2)
+        val sortedRows = if (sortOrder == 1) visible.sortedByDescending { it.lastUsedMs }
+            else visible.sortedByDescending { it.durationMs }
+        sortedRows.forEach { row ->
             val item = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
