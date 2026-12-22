@@ -33,6 +33,8 @@ class SettingsActivity : ComponentActivity() {
     private lateinit var profiles: OverlayProfileStore
     private lateinit var appList: LinearLayout
     private lateinit var appSearch: EditText
+    private lateinit var hiddenAppList: LinearLayout
+    private lateinit var hiddenAppSearch: EditText
     private lateinit var fontList: LinearLayout
     private val fontPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) importFont(uri)
@@ -336,6 +338,28 @@ class SettingsActivity : ComponentActivity() {
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = renderApps()
             override fun afterTextChanged(s: Editable?) = Unit
         })
+
+        addSection(body, SeeText.t(this, "إخفاء الشريط عند فتح تطبيقات محددة", "Hide overlay while selected apps are open"))
+        body.addView(TextView(this).apply {
+            text = SeeText.t(this@SettingsActivity, "يظل تسجيل الاستخدام مستمراً حتى عند إخفاء الشريط.", "Usage tracking continues while the overlay is hidden.")
+            textSize = 12f
+            setTextColor(ContextCompat.getColor(this@SettingsActivity, R.color.see_secondary_text))
+        })
+        hiddenAppSearch = EditText(this).apply {
+            hint = SeeText.t(this@SettingsActivity, "ابحث عن تطبيق", "Search apps")
+            isSingleLine = true
+            setTextColor(ContextCompat.getColor(this@SettingsActivity, R.color.see_text))
+            setHintTextColor(ContextCompat.getColor(this@SettingsActivity, R.color.see_secondary_text))
+        }
+        body.addView(hiddenAppSearch)
+        hiddenAppList = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        body.addView(hiddenAppList)
+        renderHiddenApps()
+        hiddenAppSearch.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = renderHiddenApps()
+            override fun afterTextChanged(s: Editable?) = Unit
+        })
         setContentView(root)
     }
 
@@ -494,6 +518,29 @@ class SettingsActivity : ComponentActivity() {
                     if (checked) excluded.add(pkg) else excluded.remove(pkg)
                     getSharedPreferences("see_settings", MODE_PRIVATE).edit()
                         .putStringSet("excluded_apps", excluded.toSet()).apply()
+                }
+            })
+        }
+    }
+
+
+    private fun renderHiddenApps() {
+        hiddenAppList.removeAllViews()
+        val query = hiddenAppSearch.text?.toString()?.trim()?.lowercase(Locale.ROOT).orEmpty()
+        val hidden = getSharedPreferences("see_settings", MODE_PRIVATE)
+            .getStringSet("hidden_overlay_apps", emptySet())?.toMutableSet() ?: mutableSetOf()
+        installedApps.filter { (pkg, label) ->
+            query.isEmpty() || label.lowercase(Locale.ROOT).contains(query) || pkg.lowercase(Locale.ROOT).contains(query)
+        }.forEach { (pkg, label) ->
+            hiddenAppList.addView(Switch(this).apply {
+                text = label
+                textSize = 14f
+                setTextColor(ContextCompat.getColor(this@SettingsActivity, R.color.see_text))
+                isChecked = pkg in hidden
+                setOnCheckedChangeListener { _, checked ->
+                    if (checked) hidden.add(pkg) else hidden.remove(pkg)
+                    getSharedPreferences("see_settings", MODE_PRIVATE).edit()
+                        .putStringSet("hidden_overlay_apps", hidden.toSet()).apply()
                 }
             })
         }
