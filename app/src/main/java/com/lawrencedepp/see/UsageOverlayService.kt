@@ -66,10 +66,14 @@ class UsageOverlayService : Service() {
 
     private val tick = object : Runnable {
         override fun run() {
-            pollUsage()
-            publishOverlaySnapshot()
-            mainHandler.post { renderOverlay() }
-            workerHandler.postDelayed(this, 1500L)
+            try {
+                pollUsage()
+                publishOverlaySnapshot()
+                mainHandler.post { renderOverlay() }
+            } catch (_: Exception) {
+            } finally {
+                if (::workerHandler.isInitialized) workerHandler.postDelayed(this, 1500L)
+            }
         }
     }
 
@@ -444,7 +448,7 @@ class UsageOverlayService : Service() {
             view.addView(item)
         }
         val hideForCurrentApp = overlayForegroundPackage in hiddenOverlayPackages()
-        view.visibility = if (recency.isEmpty() || !overlayPrefs.getBoolean("overlay_enabled", true) || hideForCurrentApp) View.GONE else View.VISIBLE
+        view.visibility = if (overlayItems.isEmpty() || !overlayPrefs.getBoolean("overlay_enabled", true) || hideForCurrentApp) View.GONE else View.VISIBLE
         val params = view.layoutParams as? WindowManager.LayoutParams
         if (params != null) {
             val landscape = resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
@@ -470,12 +474,12 @@ class UsageOverlayService : Service() {
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
     override fun onDestroy() {
-        mainHandler.removeCallbacksAndMessages(null)
         if (::workerHandler.isInitialized) workerHandler.removeCallbacks(tick)
         if (::workerThread.isInitialized) {
             workerThread.quitSafely()
-            try { workerThread.join(500L) } catch (_: InterruptedException) { Thread.currentThread().interrupt() }
+            try { workerThread.join(2000L) } catch (_: InterruptedException) { Thread.currentThread().interrupt() }
         }
+        mainHandler.removeCallbacksAndMessages(null)
         overlay?.let {
             try {
                 windowManager?.removeView(it)
