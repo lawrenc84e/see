@@ -93,5 +93,9 @@ class UsageDatabase(context: Context) : SQLiteOpenHelper(context, "see_usage.db"
         writableDatabase.delete("daily_usage", "day_key < ?", arrayOf(dayKey))
     }
 
+    fun deleteAll() {
+        writableDatabase.delete("daily_usage", null, null)
+    }
+
     fun closeDatabase() = close()
 }
