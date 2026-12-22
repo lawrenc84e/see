@@ -113,7 +113,7 @@ class MainActivity : ComponentActivity() {
             setTextColor(Color.WHITE)
             setPadding(dp(18), dp(18), dp(18), dp(18))
             background = GradientDrawable().apply {
-                setColor(0x332FFFFFF)
+                setColor(Color.argb(51, 255, 255, 255))
                 cornerRadius = dp(18).toFloat()
                 setStroke(dp(1), 0x55FFFFFF)
             }
