@@ -5,6 +5,7 @@ import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.Gravity
+import android.widget.Button
 import android.widget.EditText
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -24,14 +25,16 @@ class UsageHistoryActivity : ComponentActivity() {
     private lateinit var search: EditText
     private var selectedDay = Calendar.getInstance()
     private var rows: List<DailyUsageRow> = emptyList()
+    private var previousTotal = 0L
+    private var periodMode = 0
     private val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US)
-    private val displayDate = SimpleDateFormat("EEE, d MMM yyyy", Locale.getDefault())
+    private val displayDate = SimpleDateFormat("d MMM yyyy", Locale.getDefault())
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         database = UsageDatabase(this)
         buildScreen()
-        loadDay()
+        loadPeriod()
     }
 
     private fun buildScreen() {
@@ -42,10 +45,24 @@ class UsageHistoryActivity : ComponentActivity() {
             layoutDirection = android.view.View.LAYOUT_DIRECTION_LOCALE
         }
         root.addView(TextView(this).apply {
-            text = "سجل الاستخدام"
+            text = "إحصائيات الاستخدام"
             textSize = 25f
             setTextColor(ContextCompat.getColor(this@UsageHistoryActivity, R.color.see_text))
         })
+        val modes = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+        }
+        listOf("يومي", "أسبوعي", "شهري").forEachIndexed { index, label ->
+            modes.addView(Button(this).apply {
+                text = label
+                setOnClickListener {
+                    periodMode = index
+                    loadPeriod()
+                }
+            }, LinearLayout.LayoutParams(0, -2, 1f))
+        }
+        root.addView(modes)
         dateButton = TextView(this).apply {
             textSize = 16f
             gravity = Gravity.CENTER
@@ -79,7 +96,7 @@ class UsageHistoryActivity : ComponentActivity() {
             this,
             { _, year, month, day ->
                 selectedDay = Calendar.getInstance().apply { set(year, month, day) }
-                loadDay()
+                loadPeriod()
             },
             selectedDay.get(Calendar.YEAR),
             selectedDay.get(Calendar.MONTH),
@@ -89,10 +106,45 @@ class UsageHistoryActivity : ComponentActivity() {
         }.show()
     }
 
-    private fun loadDay() {
-        val key = dateFormat.format(selectedDay.time)
-        dateButton.text = displayDate.format(selectedDay.time)
-        rows = database.readDay(key).sortedByDescending { it.durationMs }
+    private fun loadPeriod() {
+        val start = selectedDay.clone() as Calendar
+        val end = selectedDay.clone() as Calendar
+        val previousStart = selectedDay.clone() as Calendar
+        val previousEnd = selectedDay.clone() as Calendar
+        when (periodMode) {
+            1 -> {
+                val offset = (start.get(Calendar.DAY_OF_WEEK) - Calendar.MONDAY + 7) % 7
+                start.add(Calendar.DAY_OF_MONTH, -offset)
+                end.timeInMillis = start.timeInMillis
+                end.add(Calendar.DAY_OF_MONTH, 6)
+                previousStart.timeInMillis = start.timeInMillis
+                previousStart.add(Calendar.DAY_OF_MONTH, -7)
+                previousEnd.timeInMillis = end.timeInMillis
+                previousEnd.add(Calendar.DAY_OF_MONTH, -7)
+                dateButton.text = "الأسبوع: ${displayDate.format(start.time)} – ${displayDate.format(end.time)}"
+            }
+            2 -> {
+                start.set(Calendar.DAY_OF_MONTH, 1)
+                end.set(Calendar.DAY_OF_MONTH, end.getActualMaximum(Calendar.DAY_OF_MONTH))
+                previousStart.timeInMillis = start.timeInMillis
+                previousStart.add(Calendar.MONTH, -1)
+                previousEnd.timeInMillis = end.timeInMillis
+                previousEnd.add(Calendar.MONTH, -1)
+                previousStart.set(Calendar.DAY_OF_MONTH, 1)
+                previousEnd.set(Calendar.DAY_OF_MONTH, previousEnd.getActualMaximum(Calendar.DAY_OF_MONTH))
+                dateButton.text = "الشهر: ${SimpleDateFormat("MMMM yyyy", Locale.getDefault()).format(start.time)}"
+            }
+            else -> {
+                dateButton.text = displayDate.format(selectedDay.time)
+                previousStart.add(Calendar.DAY_OF_MONTH, -1)
+                previousEnd.timeInMillis = previousStart.timeInMillis
+            }
+        }
+        rows = database.readRange(dateFormat.format(start.time), dateFormat.format(end.time))
+        previousTotal = database.readRange(
+            dateFormat.format(previousStart.time),
+            dateFormat.format(previousEnd.time)
+        ).sumOf { it.durationMs }
         renderRows()
     }
 
@@ -108,22 +160,32 @@ class UsageHistoryActivity : ComponentActivity() {
             }
         }
         val total = rows.sumOf { it.durationMs }
+        val change = if (previousTotal > 0L) ((total - previousTotal).toDouble() / previousTotal * 100.0) else null
         content.addView(TextView(this).apply {
             text = "إجمالي الاستخدام: ${formatDuration(total)}"
             textSize = 18f
             setTextColor(ContextCompat.getColor(this@UsageHistoryActivity, R.color.see_text))
-            setPadding(0, dp(18), 0, dp(12))
+            setPadding(0, dp(18), 0, dp(4))
+        })
+        content.addView(TextView(this).apply {
+            text = if (change == null) "لا تتوفر بيانات للفترة السابقة" else {
+                val direction = if (change > 0) "ارتفاع" else if (change < 0) "انخفاض" else "دون تغيير"
+                "$direction ${kotlin.math.abs(change).toInt()}٪ مقارنة بالفترة السابقة"
+            }
+            textSize = 13f
+            setTextColor(ContextCompat.getColor(this@UsageHistoryActivity, R.color.see_secondary_text))
+            setPadding(0, 0, 0, dp(14))
         })
         if (visible.isEmpty()) {
             content.addView(TextView(this).apply {
-                text = if (rows.isEmpty()) "لا توجد بيانات لهذا اليوم" else "لا توجد نتائج"
+                text = if (rows.isEmpty()) "لا توجد بيانات لهذه الفترة" else "لا توجد نتائج"
                 textSize = 15f
                 setTextColor(ContextCompat.getColor(this@UsageHistoryActivity, R.color.see_secondary_text))
                 setPadding(0, dp(24), 0, dp(24))
             })
             return
         }
-        visible.forEach { row ->
+        visible.sortedByDescending { it.durationMs }.forEach { row ->
             val item = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
@@ -150,10 +212,9 @@ class UsageHistoryActivity : ComponentActivity() {
                 setTextColor(ContextCompat.getColor(this@UsageHistoryActivity, R.color.see_secondary_text))
             })
             content.addView(item)
-            val divider = android.view.View(this).apply {
+            content.addView(android.view.View(this).apply {
                 setBackgroundColor(0x33FFFFFF)
-            }
-            content.addView(divider, LinearLayout.LayoutParams(-1, dp(1)))
+            }, LinearLayout.LayoutParams(-1, dp(1)))
         }
     }
 
