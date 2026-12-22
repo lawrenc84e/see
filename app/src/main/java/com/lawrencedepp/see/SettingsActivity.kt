@@ -5,6 +5,8 @@ import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
 import android.graphics.Color
+import android.graphics.Canvas
+import android.graphics.Paint
 import android.graphics.Typeface
 import android.content.ComponentName
 import android.graphics.drawable.Icon
@@ -129,19 +131,21 @@ class SettingsActivity : ComponentActivity() {
             layoutParams = LinearLayout.LayoutParams(-1, dp(280))
         }
         previewFrame = preview
-        val guides = intArrayOf(10, 50, 90)
-        guides.forEach { percent ->
-            val vertical = View(this).apply { setBackgroundColor(0x55FFFFFF) }
-            preview.addView(vertical, FrameLayout.LayoutParams(dp(1), -1).apply {
-                gravity = Gravity.TOP or Gravity.START
-                leftMargin = dp(280) * percent / 100
-            })
-            val horizontal = View(this).apply { setBackgroundColor(0x33FFFFFF) }
-            preview.addView(horizontal, FrameLayout.LayoutParams(-1, dp(1)).apply {
-                gravity = Gravity.TOP
-                topMargin = dp(280) * percent / 100
-            })
-        }
+        preview.addView(object : View(this) {
+            private val guidePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = 0x55FFFFFF
+                strokeWidth = dp(1).toFloat()
+            }
+            override fun onDraw(canvas: Canvas) {
+                super.onDraw(canvas)
+                for (fraction in listOf(0.1f, 0.5f, 0.9f)) {
+                    val x = width * fraction
+                    val y = height * fraction
+                    canvas.drawLine(x, 0f, x, height.toFloat(), guidePaint)
+                    canvas.drawLine(0f, y, width.toFloat(), y, guidePaint)
+                }
+            }
+        }, FrameLayout.LayoutParams(-1, -1))
         val sample = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
