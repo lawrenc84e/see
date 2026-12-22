@@ -91,7 +91,7 @@ class UsageDatabase(context: Context) : SQLiteOpenHelper(context, "see_usage.db"
         val prefs = appContext.getSharedPreferences("usage_data", Context.MODE_PRIVATE)
         val removed = prefs.getStringSet("removed_packages", emptySet())?.toMutableSet() ?: mutableSetOf()
         removed.add(packageName)
-        prefs.edit().putStringSet("removed_packages", removed).apply()
+        prefs.edit().putStringSet("removed_packages", removed).commit()
     }
 
     fun deleteRange(startDay: String, endDay: String) {
@@ -111,7 +111,7 @@ class UsageDatabase(context: Context) : SQLiteOpenHelper(context, "see_usage.db"
 
     private fun requestCurrentDayReset() {
         val prefs = appContext.getSharedPreferences("usage_data", Context.MODE_PRIVATE)
-        prefs.edit().putLong("clear_generation", prefs.getLong("clear_generation", 0L) + 1L).apply()
+        prefs.edit().putLong("clear_generation", prefs.getLong("clear_generation", 0L) + 1L).commit()
     }
 
     fun closeDatabase() = close()
