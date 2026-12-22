@@ -331,6 +331,25 @@ class SettingsActivity : ComponentActivity() {
             }
         }
         body.addView(retention)
+        val customRetention = EditText(this).apply {
+            hint = SeeText.t(this@SettingsActivity, "أو حدّد مدة الاحتفاظ بالأيام", "Or set retention in days")
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER
+            setTextColor(ContextCompat.getColor(this@SettingsActivity, R.color.see_text))
+            setHintTextColor(ContextCompat.getColor(this@SettingsActivity, R.color.see_secondary_text))
+        }
+        body.addView(customRetention)
+        body.addView(android.widget.Button(this).apply {
+            text = SeeText.t(this@SettingsActivity, "تطبيق مدة الاحتفاظ", "Apply retention period")
+            setOnClickListener {
+                val days = customRetention.text?.toString()?.toIntOrNull()
+                if (days != null && days > 0) {
+                    prefs.edit().putInt("retention_days", days).apply()
+                    val cutoff = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, -days) }
+                    database.deleteBefore(SimpleDateFormat("yyyy-MM-dd", Locale.US).format(cutoff.time))
+                    retention.clearCheck()
+                }
+            }
+        })
 
         body.addView(android.widget.Button(this).apply {
             text = SeeText.t(this@SettingsActivity, "حذف جميع سجلات الاستخدام", "Delete all usage records")
