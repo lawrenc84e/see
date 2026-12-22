@@ -5,6 +5,8 @@ import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
 import android.graphics.Color
+import android.graphics.Typeface
+import android.net.Uri
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
@@ -18,7 +20,10 @@ import android.widget.ScrollView
 import android.widget.Switch
 import android.widget.TextView
 import androidx.activity.ComponentActivity
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
+import java.io.File
+import java.io.FileOutputStream
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
@@ -28,6 +33,10 @@ class SettingsActivity : ComponentActivity() {
     private lateinit var profiles: OverlayProfileStore
     private lateinit var appList: LinearLayout
     private lateinit var appSearch: EditText
+    private lateinit var fontList: LinearLayout
+    private val fontPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) importFont(uri)
+    }
     private var installedApps = emptyList<Pair<String, String>>()
     private var previewFrame: FrameLayout? = null
     private var previewBar: LinearLayout? = null
@@ -135,6 +144,7 @@ class SettingsActivity : ComponentActivity() {
             }
         }
         previewBar = sample
+        applyPreviewFont()
         preview.addView(sample, FrameLayout.LayoutParams(-2, -2))
         preview.post { placePreviewBar() }
         var touchOffsetX = 0f
@@ -185,6 +195,15 @@ class SettingsActivity : ComponentActivity() {
             textSize = 12f
             setTextColor(ContextCompat.getColor(this@SettingsActivity, R.color.see_secondary_text))
         })
+
+        addSection(body, SeeText.t(this, "مكتبة الخطوط", "Font library"))
+        body.addView(android.widget.Button(this).apply {
+            text = SeeText.t(this@SettingsActivity, "استيراد خط من الهاتف", "Import a font from this device")
+            setOnClickListener { fontPicker.launch(arrayOf("font/ttf", "font/otf", "application/octet-stream")) }
+        })
+        fontList = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        body.addView(fontList)
+        renderFonts()
 
         addSection(body, SeeText.t(this, "تتبّع تشغيل الوسائط في الخلفية", "Background media playback tracking"))
         body.addView(TextView(this).apply {
@@ -316,6 +335,97 @@ class SettingsActivity : ComponentActivity() {
     }
 
 
+
+
+    private fun importFont(uri: Uri) {
+        try {
+            val directory = File(filesDir, "fonts").apply { mkdirs() }
+            val extension = when (contentResolver.getType(uri)) {
+                "font/otf" -> "otf"
+                else -> "ttf"
+            }
+            val target = File(directory, "custom_${System.currentTimeMillis()}.$extension")
+            contentResolver.openInputStream(uri)?.use { input ->
+                FileOutputStream(target).use { output -> input.copyTo(output) }
+            } ?: return
+            val prefs = getSharedPreferences("see_settings", MODE_PRIVATE)
+            val fonts = prefs.getStringSet("custom_fonts", emptySet())?.toMutableSet() ?: mutableSetOf()
+            fonts.add(target.name)
+            prefs.edit().putStringSet("custom_fonts", fonts).apply()
+            renderFonts()
+        } catch (_: Exception) {
+            AlertDialog.Builder(this)
+                .setMessage(SeeText.t(this, "تعذّر استيراد الخط", "Could not import this font"))
+                .setPositiveButton(SeeText.t(this, "حسناً", "OK"), null).show()
+        }
+    }
+
+    private fun renderFonts() {
+        if (!::fontList.isInitialized) return
+        fontList.removeAllViews()
+        val overlayPrefs = getSharedPreferences("overlay_settings", MODE_PRIVATE)
+        val selected = overlayPrefs.getString("font_name", "sans-serif") ?: "sans-serif"
+        val fonts = mutableListOf("sans-serif", "serif", "monospace")
+        fonts += getSharedPreferences("see_settings", MODE_PRIVATE)
+            .getStringSet("custom_fonts", emptySet())?.toList().orEmpty()
+        fonts.forEach { name ->
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+            }
+            row.addView(TextView(this).apply {
+                text = if (name.startsWith("custom_")) name else name
+                typeface = fontTypeface(name)
+                setTextColor(ContextCompat.getColor(this@SettingsActivity, R.color.see_text))
+                textSize = 16f
+                layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+            })
+            row.addView(android.widget.Button(this).apply {
+                text = if (selected == name) SeeText.t(this@SettingsActivity, "محدد", "Selected")
+                    else SeeText.t(this@SettingsActivity, "استخدام", "Use")
+                setOnClickListener {
+                    overlayPrefs.edit().putString("font_name", name).apply()
+                    applyPreviewFont()
+                    renderFonts()
+                }
+            })
+            if (name.startsWith("custom_")) {
+                row.addView(android.widget.Button(this).apply {
+                    text = SeeText.t(this@SettingsActivity, "حذف", "Delete")
+                    setOnClickListener {
+                        File(File(filesDir, "fonts"), name).delete()
+                        val prefs = getSharedPreferences("see_settings", MODE_PRIVATE)
+                        val updated = prefs.getStringSet("custom_fonts", emptySet())?.toMutableSet() ?: mutableSetOf()
+                        updated.remove(name)
+                        prefs.edit().putStringSet("custom_fonts", updated).apply()
+                        if (selected == name) overlayPrefs.edit().putString("font_name", "sans-serif").apply()
+                        applyPreviewFont()
+                        renderFonts()
+                    }
+                })
+            }
+            fontList.addView(row)
+        }
+    }
+
+    private fun fontTypeface(name: String): Typeface {
+        val file = File(File(filesDir, "fonts"), name)
+        return try {
+            if (name.startsWith("custom_") && file.exists()) Typeface.createFromFile(file)
+            else Typeface.create(name, Typeface.NORMAL)
+        } catch (_: Exception) {
+            Typeface.DEFAULT
+        }
+    }
+
+    private fun applyPreviewFont() {
+        val name = getSharedPreferences("overlay_settings", MODE_PRIVATE).getString("font_name", "sans-serif") ?: "sans-serif"
+        previewBar?.let { bar ->
+            for (index in 0 until bar.childCount) {
+                (bar.getChildAt(index) as? TextView)?.typeface = fontTypeface(name)
+            }
+        }
+    }
 
     private fun showProfileNameDialog(title: String, onSave: (String) -> Unit) {
         val field = EditText(this).apply { hint = SeeText.t(this@SettingsActivity, "اسم الملف", "Profile name") }
