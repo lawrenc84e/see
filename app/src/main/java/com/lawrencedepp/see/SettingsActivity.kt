@@ -101,6 +101,7 @@ class SettingsActivity : ComponentActivity() {
         addSlider(body, SeeText.t(this, "شفافية الأيقونات", "Icon opacity"), "icon_alpha", 100, 100, "٪")
         addSlider(body, SeeText.t(this, "شفافية نص المدد", "Duration text opacity"), "text_alpha", 100, 100, "٪")
         addSlider(body, SeeText.t(this, "المسافة بين الأيقونات", "Icon spacing"), "item_gap", 48, 16, "dp")
+        addSlider(body, SeeText.t(this, "المسافة بين الأيقونة والنص", "Icon-to-text spacing"), "icon_text_gap", 24, 0, "dp")
         addSlider(body, SeeText.t(this, "ظل نص المدد", "Duration text shadow"), "text_shadow", 10, 2, "")
         body.addView(TextView(this).apply {
             text = SeeText.t(this@SettingsActivity, "يحافظ See على تمرير اللمس إلى التطبيقات خلف الشريط؛ وقد يحد Android من العتامة القصوى لهذا الغرض.", "See preserves touch pass-through to apps beneath the overlay; Android may limit maximum opacity to enforce this.")
