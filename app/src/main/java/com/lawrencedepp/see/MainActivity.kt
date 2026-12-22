@@ -165,7 +165,7 @@ class MainActivity : ComponentActivity() {
             gravity = Gravity.CENTER
         }, LinearLayout.LayoutParams(dp(42), dp(42)))
         card.addView(TextView(this).apply {
-            text = label + "\\n" + SeeText.t(this@MainActivity, if (granted) "مفعّلة" else "مطلوبة", if (granted) "Granted" else "Required")
+            text = label + "\n" + SeeText.t(this@MainActivity, if (granted) "مفعّلة" else "مطلوبة", if (granted) "Granted" else "Required")
             textSize = 14f
             setTextColor(Color.WHITE)
             setPadding(dp(12), 0, dp(8), 0)
