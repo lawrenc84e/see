@@ -78,11 +78,13 @@ class SettingsActivity : ComponentActivity() {
 
         addSection(body, SeeText.t(this, "لغة التطبيق", "App language"))
         val language = RadioGroup(this).apply { orientation = RadioGroup.VERTICAL }
-        language.addView(RadioButton(this).apply { id = 1; text = "العربية"; setTextColor(Color.WHITE) })
-        language.addView(RadioButton(this).apply { id = 2; text = "English"; setTextColor(Color.WHITE) })
-        language.check(if (prefs.getString("language", "ar") == "en") 2 else 1)
+        val arabicLanguageId = View.generateViewId()
+        val englishLanguageId = View.generateViewId()
+        language.addView(RadioButton(this).apply { id = arabicLanguageId; text = "العربية"; setTextColor(Color.WHITE) })
+        language.addView(RadioButton(this).apply { id = englishLanguageId; text = "English"; setTextColor(Color.WHITE) })
+        language.check(if (prefs.getString("language", "ar") == "en") englishLanguageId else arabicLanguageId)
         language.setOnCheckedChangeListener { _, checked ->
-            prefs.edit().putString("language", if (checked == 2) "en" else "ar").apply()
+            prefs.edit().putString("language", if (checked == englishLanguageId) "en" else "ar").apply()
             recreate()
         }
         body.addView(language)
@@ -110,19 +112,33 @@ class SettingsActivity : ComponentActivity() {
         })
         val overlayPrefs = getSharedPreferences("overlay_settings", MODE_PRIVATE)
         val textColors = RadioGroup(this).apply { orientation = RadioGroup.VERTICAL }
-        textColors.addView(RadioButton(this).apply { id = 0; text = SeeText.t(this@SettingsActivity, "تلقائي حسب خلفية الهاتف", "Automatic based on wallpaper"); setTextColor(Color.WHITE) })
-        textColors.addView(RadioButton(this).apply { id = 1; text = SeeText.t(this@SettingsActivity, "أبيض", "White"); setTextColor(Color.WHITE) })
-        textColors.addView(RadioButton(this).apply { id = 2; text = SeeText.t(this@SettingsActivity, "أسود", "Black"); setTextColor(Color.WHITE) })
-        textColors.addView(RadioButton(this).apply { id = 3; text = SeeText.t(this@SettingsActivity, "بنفسجي", "Purple"); setTextColor(Color.WHITE) })
-        textColors.check(overlayPrefs.getInt("text_color_choice", 0))
-        textColors.setOnCheckedChangeListener { _, choice ->
+        val autoColorId = View.generateViewId()
+        val whiteColorId = View.generateViewId()
+        val blackColorId = View.generateViewId()
+        val purpleColorId = View.generateViewId()
+        textColors.addView(RadioButton(this).apply { id = autoColorId; text = SeeText.t(this@SettingsActivity, "تلقائي حسب خلفية الهاتف", "Automatic based on wallpaper"); setTextColor(Color.WHITE) })
+        textColors.addView(RadioButton(this).apply { id = whiteColorId; text = SeeText.t(this@SettingsActivity, "أبيض", "White"); setTextColor(Color.WHITE) })
+        textColors.addView(RadioButton(this).apply { id = blackColorId; text = SeeText.t(this@SettingsActivity, "أسود", "Black"); setTextColor(Color.WHITE) })
+        textColors.addView(RadioButton(this).apply { id = purpleColorId; text = SeeText.t(this@SettingsActivity, "بنفسجي", "Purple"); setTextColor(Color.WHITE) })
+        textColors.check(when (overlayPrefs.getInt("text_color_choice", 0)) {
+            1 -> whiteColorId
+            2 -> blackColorId
+            3 -> purpleColorId
+            else -> autoColorId
+        })
+        textColors.setOnCheckedChangeListener { _, choiceId ->
+            val choice = when (choiceId) {
+                whiteColorId -> 1
+                blackColorId -> 2
+                purpleColorId -> 3
+                else -> 0
+            }
             val color = when (choice) {
                 2 -> Color.BLACK
                 3 -> Color.rgb(174, 132, 255)
                 else -> Color.WHITE
             }
-            getSharedPreferences("overlay_settings", MODE_PRIVATE).edit()
-                .putInt("text_color", color).putInt("text_color_choice", choice).apply()
+            overlayPrefs.edit().putInt("text_color", color).putInt("text_color_choice", choice).apply()
         }
         body.addView(textColors)
 
