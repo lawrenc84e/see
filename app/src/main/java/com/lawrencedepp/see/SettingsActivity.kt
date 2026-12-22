@@ -317,32 +317,38 @@ class SettingsActivity : ComponentActivity() {
 
         addSection(body, SeeText.t(this, "تصميم الإحصائيات", "Statistics design"))
         val design = RadioGroup(this).apply { orientation = RadioGroup.VERTICAL }
-        design.addView(RadioButton(this).apply { id = 1; text = SeeText.t(this@SettingsActivity, "Minimal — هادئ وبسيط", "Minimal — calm and simple"); setTextColor(Color.WHITE) })
-        design.addView(RadioButton(this).apply { id = 2; text = SeeText.t(this@SettingsActivity, "لوحة تحكم احترافية", "Professional dashboard"); setTextColor(Color.WHITE) })
-        design.check(prefs.getInt("stats_design", 1))
+        val minimalDesignId = View.generateViewId()
+        val dashboardDesignId = View.generateViewId()
+        design.addView(RadioButton(this).apply { id = minimalDesignId; text = SeeText.t(this@SettingsActivity, "Minimal — هادئ وبسيط", "Minimal — calm and simple"); setTextColor(Color.WHITE) })
+        design.addView(RadioButton(this).apply { id = dashboardDesignId; text = SeeText.t(this@SettingsActivity, "لوحة تحكم احترافية", "Professional dashboard"); setTextColor(Color.WHITE) })
+        design.check(if (prefs.getInt("stats_design", 1) == 1) minimalDesignId else dashboardDesignId)
         design.setOnCheckedChangeListener { _, checked ->
-            prefs.edit().putInt("stats_design", checked).apply()
+            prefs.edit().putInt("stats_design", if (checked == minimalDesignId) 1 else 2).apply()
         }
         body.addView(design)
 
         addSection(body, SeeText.t(this, "ترتيب التطبيقات", "App sorting"))
         val sorting = RadioGroup(this).apply { orientation = RadioGroup.VERTICAL }
-        sorting.addView(RadioButton(this).apply { id = 1; text = SeeText.t(this@SettingsActivity, "حسب آخر استخدام", "Most recently used"); setTextColor(Color.WHITE) })
-        sorting.addView(RadioButton(this).apply { id = 2; text = SeeText.t(this@SettingsActivity, "حسب الأكثر استخداماً", "Most used"); setTextColor(Color.WHITE) })
-        sorting.check(prefs.getInt("sort_order", 2))
+        val recentSortId = View.generateViewId()
+        val mostUsedSortId = View.generateViewId()
+        sorting.addView(RadioButton(this).apply { id = recentSortId; text = SeeText.t(this@SettingsActivity, "حسب آخر استخدام", "Most recently used"); setTextColor(Color.WHITE) })
+        sorting.addView(RadioButton(this).apply { id = mostUsedSortId; text = SeeText.t(this@SettingsActivity, "حسب الأكثر استخداماً", "Most used"); setTextColor(Color.WHITE) })
+        sorting.check(if (prefs.getInt("sort_order", 2) == 1) recentSortId else mostUsedSortId)
         sorting.setOnCheckedChangeListener { _, checked ->
-            prefs.edit().putInt("sort_order", checked).apply()
+            prefs.edit().putInt("sort_order", if (checked == recentSortId) 1 else 2).apply()
         }
         body.addView(sorting)
 
         addSection(body, SeeText.t(this, "الاحتفاظ بالسجلات", "History retention"))
         val retention = RadioGroup(this).apply { orientation = RadioGroup.VERTICAL }
-        retention.addView(RadioButton(this).apply { id = 0; text = SeeText.t(this@SettingsActivity, "الاحتفاظ بلا حد زمني", "Keep indefinitely"); setTextColor(Color.WHITE) })
-        retention.addView(RadioButton(this).apply { id = 30; text = SeeText.t(this@SettingsActivity, "آخر 30 يوماً", "Last 30 days"); setTextColor(Color.WHITE) })
-        retention.addView(RadioButton(this).apply { id = 90; text = SeeText.t(this@SettingsActivity, "آخر 90 يوماً", "Last 90 days"); setTextColor(Color.WHITE) })
-        retention.addView(RadioButton(this).apply { id = 365; text = SeeText.t(this@SettingsActivity, "آخر 365 يوماً", "Last 365 days"); setTextColor(Color.WHITE) })
-        retention.check(prefs.getInt("retention_days", 0))
-        retention.setOnCheckedChangeListener { _, days ->
+        val retentionIds = mapOf(0 to View.generateViewId(), 30 to View.generateViewId(), 90 to View.generateViewId(), 365 to View.generateViewId())
+        retention.addView(RadioButton(this).apply { id = retentionIds.getValue(0); text = SeeText.t(this@SettingsActivity, "الاحتفاظ بلا حد زمني", "Keep indefinitely"); setTextColor(Color.WHITE) })
+        retention.addView(RadioButton(this).apply { id = retentionIds.getValue(30); text = SeeText.t(this@SettingsActivity, "آخر 30 يوماً", "Last 30 days"); setTextColor(Color.WHITE) })
+        retention.addView(RadioButton(this).apply { id = retentionIds.getValue(90); text = SeeText.t(this@SettingsActivity, "آخر 90 يوماً", "Last 90 days"); setTextColor(Color.WHITE) })
+        retention.addView(RadioButton(this).apply { id = retentionIds.getValue(365); text = SeeText.t(this@SettingsActivity, "آخر 365 يوماً", "Last 365 days"); setTextColor(Color.WHITE) })
+        retention.check(retentionIds[prefs.getInt("retention_days", 0)] ?: -1)
+        retention.setOnCheckedChangeListener { _, checkedId ->
+            val days = retentionIds.entries.firstOrNull { it.value == checkedId }?.key ?: return@setOnCheckedChangeListener
             prefs.edit().putInt("retention_days", days).apply()
             if (days > 0) {
                 val cutoff = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, -days) }
