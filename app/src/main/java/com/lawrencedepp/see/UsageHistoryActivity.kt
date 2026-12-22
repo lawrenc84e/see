@@ -71,7 +71,7 @@ class UsageHistoryActivity : ComponentActivity() {
         dateButton = TextView(this).apply {
             textSize = 16f
             gravity = Gravity.CENTER
-            setTextColor(ContextCompat.getColor(this@UsageHistoryActivity, R.color.see_text))
+            setTextColor(statTextColor())
             setPadding(dp(14), dp(14), dp(14), dp(14))
             setOnClickListener { chooseDate() }
         }
@@ -192,7 +192,7 @@ class UsageHistoryActivity : ComponentActivity() {
                 SeeText.t(this@UsageHistoryActivity, "$direction ${kotlin.math.abs(change).toInt()}٪ مقارنة بالفترة السابقة", "$direction ${kotlin.math.abs(change).toInt()}% compared with the previous period")
             }
             textSize = 13f
-            setTextColor(ContextCompat.getColor(this@UsageHistoryActivity, R.color.see_secondary_text))
+            setTextColor(statSecondaryColor())
             setPadding(0, 0, 0, dp(14))
         })
         if (visible.isEmpty()) {
