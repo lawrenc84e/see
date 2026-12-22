@@ -1,6 +1,8 @@
 package com.lawrencedepp.see
 
+import android.Manifest
 import android.app.AppOpsManager
+import android.content.pm.PackageManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -26,6 +28,8 @@ class BootReceiver : BroadcastReceiver() {
         if (!hasUsageAccess(context)) return
         if (Build.VERSION.SDK_INT >= 23 && !Settings.canDrawOverlays(context)) return
         if (!MediaAccess.isGranted(context)) return
+        if (context.packageManager.hasSystemFeature(PackageManager.FEATURE_TELEPHONY) &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.READ_PHONE_STATE) != PackageManager.PERMISSION_GRANTED) return
         try {
             ContextCompat.startForegroundService(context, Intent(context, UsageOverlayService::class.java))
         } catch (_: Exception) {
