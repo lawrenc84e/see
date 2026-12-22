@@ -40,6 +40,7 @@ class UsageOverlayService : Service() {
     private var lastEventQuery = 0L
     private var storedDay = ""
     private var lastInstalledRefresh = 0L
+    private var clearGeneration = 0L
     private val totals = linkedMapOf<String, Long>()
     private val lastUsed = linkedMapOf<String, Long>()
     private val mediaCheckpoints = linkedMapOf<String, Long>()
@@ -109,6 +110,7 @@ class UsageOverlayService : Service() {
         val prefs = getSharedPreferences("usage_data", Context.MODE_PRIVATE)
         storedDay = prefs.getString("day", "") ?: ""
         lastEventQuery = prefs.getLong("last_event_query", 0L)
+        clearGeneration = prefs.getLong("clear_generation", 0L)
         if (storedDay != todayKey()) {
             totals.clear()
             lastUsed.clear()
@@ -266,6 +268,20 @@ class UsageOverlayService : Service() {
     private fun pollUsage() {
         val now = System.currentTimeMillis()
         rollDayIfNeeded(now)
+        val currentGeneration = getSharedPreferences("usage_data", Context.MODE_PRIVATE).getLong("clear_generation", 0L)
+        if (currentGeneration != clearGeneration) {
+            totals.clear()
+            lastUsed.clear()
+            recency.clear()
+            mediaCheckpoints.clear()
+            foregroundPackage?.let { pkg ->
+                foregroundSince = now
+                foregroundSinceElapsed = SystemClock.elapsedRealtime()
+                addToRecency(pkg)
+                lastUsed[pkg] = now
+            }
+            clearGeneration = currentGeneration
+        }
         if (now - lastInstalledRefresh >= 30_000L) {
             val installed = packageManager.getInstalledApplications(0).map { it.packageName }.toSet()
             val removed = totals.keys.filter { it !in installed }
