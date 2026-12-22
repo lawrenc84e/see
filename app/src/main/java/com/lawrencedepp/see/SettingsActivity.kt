@@ -367,7 +367,8 @@ class SettingsActivity : ComponentActivity() {
             Triple("auto_hide_keyboard", "إخفاء الشريط عند ظهور لوحة المفاتيح", "Hide while the keyboard is visible"),
             Triple("auto_hide_calls", "إخفاء الشريط أثناء المكالمات", "Hide during phone calls"),
             Triple("auto_hide_camera", "إخفاء الشريط عند تشغيل الكاميرا", "Hide while the camera is active"),
-            Triple("auto_hide_games", "إخفاء الشريط عند تشغيل الألعاب", "Hide while games are active")
+            Triple("auto_hide_games", "إخفاء الشريط عند تشغيل الألعاب", "Hide while games are active"),
+            Triple("auto_hide_navigation", "إخفاء الشريط عند استخدام تطبيقات الخرائط والملاحة", "Hide while maps and navigation apps are active")
         ).forEach { (key, arabic, english) ->
             body.addView(Switch(this).apply {
                 text = SeeText.t(this@SettingsActivity, arabic, english)
