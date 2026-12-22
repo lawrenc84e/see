@@ -13,6 +13,7 @@ import android.graphics.PixelFormat
 import android.graphics.Typeface
 import android.os.Build
 import android.os.Handler
+import android.os.HandlerThread
 import android.os.IBinder
 import android.os.Looper
 import android.os.SystemClock
@@ -31,7 +32,9 @@ import java.util.Date
 import java.util.Locale
 
 class UsageOverlayService : Service() {
-    private val handler = Handler(Looper.getMainLooper())
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private lateinit var workerThread: HandlerThread
+    private lateinit var workerHandler: Handler
     private var overlay: LinearLayout? = null
     private var windowManager: WindowManager? = null
     private var foregroundPackage: String? = null
@@ -53,6 +56,9 @@ class UsageOverlayService : Service() {
     private fun hiddenOverlayPackages(): Set<String> =
         getSharedPreferences("see_settings", Context.MODE_PRIVATE)
             .getStringSet("hidden_overlay_apps", emptySet())?.toSet().orEmpty()
+    private data class OverlayItem(val packageName: String, val durationMs: Long)
+    @Volatile private var overlayItems: List<OverlayItem> = emptyList()
+    @Volatile private var overlayForegroundPackage: String? = null
     private val homePackages: Set<String> by lazy {
         val homeIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
         packageManager.queryIntentActivities(homeIntent, 0).mapNotNull { it.activityInfo?.packageName }.toSet()
@@ -61,8 +67,9 @@ class UsageOverlayService : Service() {
     private val tick = object : Runnable {
         override fun run() {
             pollUsage()
-            renderOverlay()
-            handler.postDelayed(this, 1500L)
+            publishOverlaySnapshot()
+            mainHandler.post { renderOverlay() }
+            workerHandler.postDelayed(this, 1500L)
         }
     }
 
@@ -72,7 +79,9 @@ class UsageOverlayService : Service() {
         windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
         database = UsageDatabase(this)
         loadToday()
-        handler.post(tick)
+        workerThread = HandlerThread("SeeUsageTracker").apply { start() }
+        workerHandler = Handler(workerThread.looper)
+        workerHandler.post(tick)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int = START_STICKY
@@ -345,6 +354,18 @@ class UsageOverlayService : Service() {
         saveToday()
     }
 
+
+    private fun publishOverlaySnapshot() {
+        val nowElapsed = SystemClock.elapsedRealtime()
+        overlayForegroundPackage = foregroundPackage
+        overlayItems = recency.take(5).map { pkg ->
+            val active = if (foregroundPackage == pkg && foregroundSinceElapsed > 0L) {
+                (nowElapsed - foregroundSinceElapsed).coerceAtLeast(0L)
+            } else 0L
+            OverlayItem(pkg, (totals[pkg] ?: 0L) + active)
+        }
+    }
+
     private fun renderOverlay() {
         val wm = windowManager ?: return
         if (Build.VERSION.SDK_INT >= 23 && !Settings.canDrawOverlays(this)) return
@@ -387,7 +408,8 @@ class UsageOverlayService : Service() {
         val itemGap = overlayPrefs.getInt("item_gap", 16).coerceIn(0, 48)
         val textColor = overlayPrefs.getInt("text_color", android.graphics.Color.WHITE)
         val shadow = overlayPrefs.getInt("text_shadow", 2).coerceIn(0, 10).toFloat()
-        recency.take(5).forEach { pkg ->
+        overlayItems.forEach { overlayItem ->
+            val pkg = overlayItem.packageName
             val item = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
@@ -405,10 +427,7 @@ class UsageOverlayService : Service() {
                     layoutParams = LinearLayout.LayoutParams(dp(42), dp(42))
                 })
             }
-            val active = if (foregroundPackage == pkg && foregroundSinceElapsed > 0L) {
-                (SystemClock.elapsedRealtime() - foregroundSinceElapsed).coerceAtLeast(0L)
-            } else 0L
-            val minutes = ((totals[pkg] ?: 0L) + active) / 60_000L
+            val minutes = overlayItem.durationMs / 60_000L
             val label = if (minutes < 60L) {
                 SeeText.t(this, "${minutes}د", "${minutes}m")
             } else {
@@ -424,7 +443,7 @@ class UsageOverlayService : Service() {
             })
             view.addView(item)
         }
-        val hideForCurrentApp = foregroundPackage in hiddenOverlayPackages()
+        val hideForCurrentApp = overlayForegroundPackage in hiddenOverlayPackages()
         view.visibility = if (recency.isEmpty() || !overlayPrefs.getBoolean("overlay_enabled", true) || hideForCurrentApp) View.GONE else View.VISIBLE
         val params = view.layoutParams as? WindowManager.LayoutParams
         if (params != null) {
@@ -451,7 +470,12 @@ class UsageOverlayService : Service() {
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
     override fun onDestroy() {
-        handler.removeCallbacks(tick)
+        mainHandler.removeCallbacksAndMessages(null)
+        if (::workerHandler.isInitialized) workerHandler.removeCallbacks(tick)
+        if (::workerThread.isInitialized) {
+            workerThread.quitSafely()
+            try { workerThread.join(500L) } catch (_: InterruptedException) { Thread.currentThread().interrupt() }
+        }
         overlay?.let {
             try {
                 windowManager?.removeView(it)
