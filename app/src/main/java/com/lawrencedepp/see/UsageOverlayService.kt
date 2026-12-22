@@ -497,8 +497,13 @@ class UsageOverlayService : Service() {
             })
             view.addView(item)
         }
-        val hideForCurrentApp = overlayForegroundPackage in hiddenOverlayPackages() || overlayForegroundPackage in cameraPackages
-        view.visibility = if (overlayItems.isEmpty() || !overlayPrefs.getBoolean("overlay_enabled", true) || hideForCurrentApp || keyboardVisible || callActive) View.GONE else View.VISIBLE
+        val autoHidePrefs = getSharedPreferences("see_settings", Context.MODE_PRIVATE)
+        val hideForCurrentApp = overlayForegroundPackage in hiddenOverlayPackages() ||
+            (autoHidePrefs.getBoolean("auto_hide_camera", true) && overlayForegroundPackage in cameraPackages)
+        val hideForKeyboard = keyboardVisible && autoHidePrefs.getBoolean("auto_hide_keyboard", true)
+        val hideForCall = callActive && autoHidePrefs.getBoolean("auto_hide_calls", true)
+        view.visibility = if (overlayItems.isEmpty() || !overlayPrefs.getBoolean("overlay_enabled", true) ||
+            hideForCurrentApp || hideForKeyboard || hideForCall) View.GONE else View.VISIBLE
         val params = view.layoutParams as? WindowManager.LayoutParams
         if (params != null) {
             val landscape = resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
