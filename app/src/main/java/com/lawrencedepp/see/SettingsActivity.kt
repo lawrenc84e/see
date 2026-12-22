@@ -25,6 +25,7 @@ import java.util.Locale
 
 class SettingsActivity : ComponentActivity() {
     private lateinit var database: UsageDatabase
+    private lateinit var profiles: OverlayProfileStore
     private lateinit var appList: LinearLayout
     private lateinit var appSearch: EditText
     private var installedApps = emptyList<Pair<String, String>>()
@@ -36,6 +37,7 @@ class SettingsActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         database = UsageDatabase(this)
+        profiles = OverlayProfileStore(this)
         buildScreen()
     }
 
@@ -172,6 +174,50 @@ class SettingsActivity : ComponentActivity() {
             setTextColor(ContextCompat.getColor(this@SettingsActivity, R.color.see_secondary_text))
         })
 
+        addSection(body, "ملفات إعدادات الشريط")
+        body.addView(TextView(this).apply {
+            text = "الملف النشط: ${profiles.active()}"
+            setTextColor(ContextCompat.getColor(this@SettingsActivity, R.color.see_text))
+            textSize = 14f
+        })
+        body.addView(android.widget.Button(this).apply {
+            text = "التبديل بين الملفات"
+            setOnClickListener {
+                val names = profiles.names()
+                AlertDialog.Builder(this@SettingsActivity)
+                    .setTitle("اختر ملف الإعدادات")
+                    .setItems(names.toTypedArray()) { _, which ->
+                        profiles.switchTo(names[which])
+                        recreate()
+                    }.show()
+            }
+        })
+        body.addView(android.widget.Button(this).apply {
+            text = "إنشاء ملف جديد"
+            setOnClickListener { showProfileNameDialog("إنشاء ملف إعدادات") { name ->
+                if (profiles.create(name)) recreate()
+                else AlertDialog.Builder(this@SettingsActivity).setMessage("الاسم مستخدم أو غير صالح").setPositiveButton("حسناً", null).show()
+            } }
+        })
+        body.addView(android.widget.Button(this).apply {
+            text = "إعادة تسمية الملف النشط"
+            setOnClickListener { showProfileNameDialog("إعادة تسمية الملف") { name ->
+                if (profiles.rename(name)) recreate()
+                else AlertDialog.Builder(this@SettingsActivity).setMessage("الاسم مستخدم أو غير صالح").setPositiveButton("حسناً", null).show()
+            } }
+        })
+        body.addView(android.widget.Button(this).apply {
+            text = "حذف الملف النشط"
+            setOnClickListener {
+                AlertDialog.Builder(this@SettingsActivity)
+                    .setMessage("هل تريد حذف ملف الإعدادات النشط؟")
+                    .setNegativeButton("إلغاء", null)
+                    .setPositiveButton("حذف") { _, _ ->
+                        if (profiles.deleteActive()) recreate()
+                    }.show()
+            }
+        })
+
         addSection(body, "تصميم الإحصائيات")
         val design = RadioGroup(this).apply { orientation = RadioGroup.VERTICAL }
         design.addView(RadioButton(this).apply { id = 1; text = "Minimal — هادئ وبسيط"; setTextColor(Color.WHITE) })
@@ -246,6 +292,17 @@ class SettingsActivity : ComponentActivity() {
         setContentView(root)
     }
 
+
+
+    private fun showProfileNameDialog(title: String, onSave: (String) -> Unit) {
+        val field = EditText(this).apply { hint = "اسم الملف" }
+        AlertDialog.Builder(this)
+            .setTitle(title)
+            .setView(field)
+            .setNegativeButton("إلغاء", null)
+            .setPositiveButton("حفظ") { _, _ -> onSave(field.text?.toString().orEmpty()) }
+            .show()
+    }
 
     private fun addSlider(parent: LinearLayout, title: String, key: String, max: Int, default: Int, suffix: String) {
         val prefs = getSharedPreferences("overlay_settings", MODE_PRIVATE)
