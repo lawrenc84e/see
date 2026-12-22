@@ -1,6 +1,7 @@
 package com.lawrencedepp.see
 
 import android.app.AlertDialog
+import android.graphics.Color
 import android.app.DatePickerDialog
 import android.os.Bundle
 import android.text.Editable
@@ -45,13 +46,13 @@ class UsageHistoryActivity : ComponentActivity() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(18), dp(24), dp(18), dp(18))
-            setBackgroundColor(ContextCompat.getColor(this@UsageHistoryActivity, R.color.see_background))
+            setBackgroundColor(if (isMinimalDesign()) Color.WHITE else ContextCompat.getColor(this@UsageHistoryActivity, R.color.see_background))
             layoutDirection = SeeText.layoutDirection(this@UsageHistoryActivity)
         }
         root.addView(TextView(this).apply {
             text = SeeText.t(this@UsageHistoryActivity, "إحصائيات الاستخدام", "Usage statistics")
             textSize = 25f
-            setTextColor(ContextCompat.getColor(this@UsageHistoryActivity, R.color.see_text))
+            setTextColor(statTextColor())
         })
         val modes = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -93,7 +94,7 @@ class UsageHistoryActivity : ComponentActivity() {
             textSize = 15f
             isSingleLine = true
             setTextColor(ContextCompat.getColor(this@UsageHistoryActivity, R.color.see_text))
-            setHintTextColor(ContextCompat.getColor(this@UsageHistoryActivity, R.color.see_secondary_text))
+            setHintTextColor(statSecondaryColor())
             addTextChangedListener(object : TextWatcher {
                 override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
                 override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = renderRows()
@@ -247,10 +248,22 @@ class UsageHistoryActivity : ComponentActivity() {
                 })
             }
             content.addView(android.view.View(this).apply {
-                setBackgroundColor(0x33FFFFFF)
+                setBackgroundColor(if (isMinimalDesign()) 0x22000000 else 0x33FFFFFF)
             }, LinearLayout.LayoutParams(-1, dp(1)))
         }
     }
+
+
+    private fun isMinimalDesign(): Boolean =
+        getSharedPreferences("see_settings", MODE_PRIVATE).getInt("stats_design", 1) == 1
+
+    private fun statTextColor(): Int =
+        if (isMinimalDesign()) Color.rgb(35, 31, 48)
+        else ContextCompat.getColor(this, R.color.see_text)
+
+    private fun statSecondaryColor(): Int =
+        if (isMinimalDesign()) Color.rgb(105, 99, 118)
+        else ContextCompat.getColor(this, R.color.see_secondary_text)
 
     private fun formatDuration(ms: Long): String {
         val minutes = ms.coerceAtLeast(0L) / 60_000L
