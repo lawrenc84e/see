@@ -13,13 +13,16 @@ import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.provider.Settings
 import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.app.NotificationCompat
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
@@ -30,9 +33,11 @@ class UsageOverlayService : Service() {
     private var foregroundPackage: String? = null
     private var foregroundSince = 0L
     private var lastEventQuery = 0L
+    private var storedDay = ""
     private val totals = linkedMapOf<String, Long>()
     private val recency = mutableListOf<String>()
     private val excluded = setOf("com.lawrencedepp.see")
+
     private val tick = object : Runnable {
         override fun run() {
             pollUsage()
@@ -54,10 +59,12 @@ class UsageOverlayService : Service() {
     private fun createNotification() {
         val manager = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
         if (Build.VERSION.SDK_INT >= 26) {
-            manager.createNotificationChannel(NotificationChannel("see_service", "See", NotificationManager.IMPORTANCE_MIN).apply {
-                setSound(null, null)
-                enableVibration(false)
-            })
+            manager.createNotificationChannel(
+                NotificationChannel("see_service", "See", NotificationManager.IMPORTANCE_MIN).apply {
+                    setSound(null, null)
+                    enableVibration(false)
+                }
+            )
         }
         val notification: Notification = NotificationCompat.Builder(this, "see_service")
             .setSmallIcon(R.drawable.ic_see)
@@ -69,67 +76,119 @@ class UsageOverlayService : Service() {
         startForeground(7001, notification)
     }
 
-    private fun todayKey(): String = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+    private fun todayKey(time: Long = System.currentTimeMillis()): String =
+        SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(time))
+
+    private fun startOfToday(time: Long = System.currentTimeMillis()): Long {
+        return Calendar.getInstance().apply {
+            timeInMillis = time
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }.timeInMillis
+    }
 
     private fun loadToday() {
-        val p = getSharedPreferences("usage_data", Context.MODE_PRIVATE)
-        if (p.getString("day", null) != todayKey()) {
-            p.edit().clear().putString("day", todayKey()).apply()
-            return
+        val prefs = getSharedPreferences("usage_data", Context.MODE_PRIVATE)
+        storedDay = prefs.getString("day", "") ?: ""
+        lastEventQuery = prefs.getLong("last_event_query", 0L)
+        if (storedDay != todayKey()) {
+            totals.clear()
+            recency.clear()
+            storedDay = todayKey()
+        } else {
+            prefs.getString("recency", "")?.split("|")
+                ?.filter { it.isNotBlank() }
+                ?.let { recency.addAll(it.take(5)) }
+            prefs.all.forEach { (key, value) ->
+                if (key.startsWith("total:") && value is Long) {
+                    totals[key.removePrefix("total:")] = value
+                }
+            }
         }
-        p.getString("recency", "")?.split("|")?.filter { it.isNotBlank() }?.let { recency.addAll(it) }
-        p.all.forEach { (key, value) ->
-            if (key.startsWith("total:") && value is Long) totals[key.removePrefix("total:")] = value
-        }
+        if (lastEventQuery <= 0L) lastEventQuery = maxOf(startOfToday(), System.currentTimeMillis() - 60_000L)
     }
 
     private fun saveToday() {
-        val p = getSharedPreferences("usage_data", Context.MODE_PRIVATE)
-        val edit = p.edit().putString("day", todayKey()).putString("recency", recency.joinToString("|"))
-        totals.forEach { (pkg, ms) -> edit.putLong("total:" + pkg, ms) }
+        val prefs = getSharedPreferences("usage_data", Context.MODE_PRIVATE)
+        val edit = prefs.edit().clear()
+            .putString("day", storedDay)
+            .putString("recency", recency.joinToString("|"))
+            .putLong("last_event_query", lastEventQuery)
+        totals.forEach { (pkg, millis) -> edit.putLong("total:$pkg", millis) }
         edit.apply()
+    }
+
+    private fun rollDayIfNeeded(now: Long) {
+        val key = todayKey(now)
+        if (storedDay == key) return
+        val midnight = startOfToday(now)
+        totals.clear()
+        recency.clear()
+        foregroundSince = if (foregroundPackage != null) midnight else 0L
+        storedDay = key
+    }
+
+    private fun addToRecency(pkg: String) {
+        recency.remove(pkg)
+        recency.add(0, pkg)
+        while (recency.size > 5) recency.removeAt(recency.lastIndex)
+    }
+
+    private fun closeForeground(at: Long) {
+        val pkg = foregroundPackage ?: return
+        if (foregroundSince > 0L) {
+            val duration = (at - foregroundSince).coerceAtLeast(0L)
+            if (duration > 0L) totals[pkg] = (totals[pkg] ?: 0L) + duration
+        }
+        foregroundPackage = null
+        foregroundSince = 0L
     }
 
     private fun pollUsage() {
         val now = System.currentTimeMillis()
-        if (lastEventQuery == 0L || now - lastEventQuery > 24 * 60 * 60 * 1000L) lastEventQuery = now - 60_000L
+        rollDayIfNeeded(now)
         val manager = getSystemService(USAGE_STATS_SERVICE) as UsageStatsManager
-        val events = manager.queryEvents(lastEventQuery, now)
+        val from = lastEventQuery.takeIf { it > 0L } ?: maxOf(startOfToday(now), now - 60_000L)
+        val events = manager.queryEvents(from.coerceAtMost(now), now)
         val event = UsageEvents.Event()
+        val todayStart = startOfToday(now)
+
         while (events.hasNextEvent()) {
             events.getNextEvent(event)
             val pkg = event.packageName ?: continue
             if (pkg in excluded) continue
+            val timestamp = event.timeStamp
             when (event.eventType) {
                 UsageEvents.Event.MOVE_TO_FOREGROUND,
                 UsageEvents.Event.ACTIVITY_RESUMED -> {
-                    foregroundPackage = pkg
-                    foregroundSince = event.timeStamp
-                    recency.remove(pkg)
-                    recency.add(0, pkg)
-                    while (recency.size > 5) recency.removeAt(recency.lastIndex)
+                    if (foregroundPackage != pkg) {
+                        closeForeground(timestamp)
+                        foregroundPackage = pkg
+                        foregroundSince = maxOf(timestamp, todayStart)
+                    } else if (foregroundSince <= 0L) {
+                        foregroundSince = maxOf(timestamp, todayStart)
+                    }
+                    addToRecency(pkg)
                 }
                 UsageEvents.Event.MOVE_TO_BACKGROUND,
-                UsageEvents.Event.ACTIVITY_PAUSED,
-                UsageEvents.Event.ACTIVITY_STOPPED -> {
-                    if (foregroundPackage == pkg && foregroundSince > 0L) {
-                        val duration = (event.timeStamp - foregroundSince).coerceAtLeast(0L)
-                        totals[pkg] = (totals[pkg] ?: 0L) + duration
-                        foregroundPackage = null
-                        foregroundSince = 0L
-                    }
+                UsageEvents.Event.ACTIVITY_PAUSED -> {
+                    if (foregroundPackage == pkg) closeForeground(timestamp)
                 }
             }
         }
+
         lastEventQuery = now
         saveToday()
     }
 
     private fun renderOverlay() {
         val wm = windowManager ?: return
-        if (Build.VERSION.SDK_INT >= 23 && !android.provider.Settings.canDrawOverlays(this)) return
-        val view = overlay ?: LinearLayout(this).also {
-            overlay = it
+        if (Build.VERSION.SDK_INT >= 23 && !Settings.canDrawOverlays(this)) return
+
+        val view = overlay ?: LinearLayout(this).also { container ->
+            overlay = container
             val params = WindowManager.LayoutParams(
                 WindowManager.LayoutParams.MATCH_PARENT,
                 WindowManager.LayoutParams.WRAP_CONTENT,
@@ -142,29 +201,46 @@ class UsageOverlayService : Service() {
                 gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
                 y = 100
             }
-            try { wm.addView(it, params) } catch (_: Exception) { overlay = null; return }
+            try {
+                wm.addView(container, params)
+            } catch (_: Exception) {
+                overlay = null
+                return
+            }
         }
+
         view.removeAllViews()
         view.orientation = LinearLayout.HORIZONTAL
         view.gravity = Gravity.CENTER
         view.setPadding(12, 8, 12, 8)
         view.setBackgroundColor(android.graphics.Color.TRANSPARENT)
+
         recency.take(5).forEach { pkg ->
             val item = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
                 setPadding(8, 0, 8, 0)
             }
-            val icon = try { packageManager.getApplicationIcon(pkg) } catch (_: Exception) { null }
+            val icon = try {
+                packageManager.getApplicationIcon(pkg)
+            } catch (_: Exception) {
+                null
+            }
             if (icon != null) {
-                item.addView(android.widget.ImageView(this).apply {
+                item.addView(ImageView(this).apply {
                     setImageDrawable(icon)
                     layoutParams = LinearLayout.LayoutParams(dp(42), dp(42))
                 })
             }
-            val elapsed = (totals[pkg] ?: 0L) + if (foregroundPackage == pkg && foregroundSince > 0L) (System.currentTimeMillis() - foregroundSince).coerceAtLeast(0L) else 0L
-            val minutes = elapsed / 60_000L
-            val label = if (minutes < 60) minutes.toString() + "د" else (minutes / 60).toString() + "س " + (minutes % 60).toString() + "د"
+            val active = if (foregroundPackage == pkg && foregroundSince > 0L) {
+                (System.currentTimeMillis() - foregroundSince).coerceAtLeast(0L)
+            } else 0L
+            val minutes = ((totals[pkg] ?: 0L) + active) / 60_000L
+            val label = if (minutes < 60L) {
+                "${minutes}د"
+            } else {
+                "${minutes / 60}س ${minutes % 60}د"
+            }
             item.addView(TextView(this).apply {
                 text = label
                 textSize = 11f
@@ -180,7 +256,12 @@ class UsageOverlayService : Service() {
 
     override fun onDestroy() {
         handler.removeCallbacks(tick)
-        overlay?.let { try { windowManager?.removeView(it) } catch (_: Exception) {} }
+        overlay?.let {
+            try {
+                windowManager?.removeView(it)
+            } catch (_: Exception) {
+            }
+        }
         overlay = null
         super.onDestroy()
     }
