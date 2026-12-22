@@ -517,7 +517,14 @@ class UsageOverlayService : Service() {
 
     private fun renderOverlay() {
         val wm = windowManager ?: return
-        if (Build.VERSION.SDK_INT >= 23 && !Settings.canDrawOverlays(this)) return
+        if (Build.VERSION.SDK_INT >= 23 && !Settings.canDrawOverlays(this)) {
+            overlay?.let { try { wm.removeView(it) } catch (_: Exception) { } }
+            overlay = null
+            overlayItemContainers.clear()
+            overlayItemLabels.clear()
+            overlayItemIcons.clear()
+            return
+        }
 
         val view = overlay ?: LinearLayout(this).also { container ->
             overlay = container
