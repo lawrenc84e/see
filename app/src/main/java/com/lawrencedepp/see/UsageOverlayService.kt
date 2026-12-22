@@ -68,6 +68,15 @@ class UsageOverlayService : Service() {
         }
     }
 
+    private fun isNavigationPackage(pkg: String?): Boolean {
+        if (pkg.isNullOrBlank()) return false
+        return try {
+            packageManager.getApplicationInfo(pkg, 0).category == ApplicationInfo.CATEGORY_MAPS
+        } catch (_: Exception) {
+            false
+        }
+    }
+
     private fun hiddenOverlayPackages(): Set<String> =
         getSharedPreferences("see_settings", Context.MODE_PRIVATE)
             .getStringSet("hidden_overlay_apps", emptySet())?.toSet().orEmpty()
@@ -540,7 +549,8 @@ class UsageOverlayService : Service() {
         val autoHidePrefs = getSharedPreferences("see_settings", Context.MODE_PRIVATE)
         val hideForCurrentApp = overlayForegroundPackage in hiddenOverlayPackages() ||
             (autoHidePrefs.getBoolean("auto_hide_camera", true) && overlayForegroundPackage in cameraPackages) ||
-            (autoHidePrefs.getBoolean("auto_hide_games", true) && isGamePackage(overlayForegroundPackage))
+            (autoHidePrefs.getBoolean("auto_hide_games", true) && isGamePackage(overlayForegroundPackage)) ||
+            (autoHidePrefs.getBoolean("auto_hide_navigation", true) && isNavigationPackage(overlayForegroundPackage))
         val hideForKeyboard = keyboardVisible && autoHidePrefs.getBoolean("auto_hide_keyboard", true)
         val hideForCall = callActive && autoHidePrefs.getBoolean("auto_hide_calls", true)
         view.visibility = if (overlayItems.isEmpty() || !overlayPrefs.getBoolean("overlay_enabled", true) ||
