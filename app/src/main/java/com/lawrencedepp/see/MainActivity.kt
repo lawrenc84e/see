@@ -50,8 +50,11 @@ class MainActivity : ComponentActivity() {
         Build.VERSION.SDK_INT < 33 ||
             ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
 
+    private fun hasMediaAccess(): Boolean = MediaAccess.isGranted(this)
+
     private fun allRequiredAccessGranted(): Boolean =
-        hasNotificationPermission() && hasUsageAccess() && (Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(this))
+        hasNotificationPermission() && hasUsageAccess() &&
+            (Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(this)) && hasMediaAccess()
 
     private fun requestNextPermissionIfNeeded() {
         if (Build.VERSION.SDK_INT >= 33 && !hasNotificationPermission()) {
@@ -128,6 +131,10 @@ class MainActivity : ComponentActivity() {
             Build.VERSION.SDK_INT >= 23 && !Settings.canDrawOverlays(this) ->
                 addActionButton(content, "السماح بالظهور فوق التطبيقات") {
                     startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
+                }
+            !hasMediaAccess() ->
+                addActionButton(content, "السماح برصد تشغيل الموسيقى والوسائط بالخلفية") {
+                    startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
                 }
             else -> addActionButton(content, "تشغيل See") {
                 ContextCompat.startForegroundService(this, Intent(this, UsageOverlayService::class.java))
