@@ -358,6 +358,8 @@ class SettingsActivity : ComponentActivity() {
         body.addView(retention)
         val customRetention = EditText(this).apply {
             hint = SeeText.t(this@SettingsActivity, "أو حدّد مدة الاحتفاظ بالأيام", "Or set retention in days")
+            val currentRetention = prefs.getInt("retention_days", 0)
+            if (currentRetention !in listOf(0, 30, 90, 365)) setText(currentRetention.toString())
             inputType = android.text.InputType.TYPE_CLASS_NUMBER
             setTextColor(ContextCompat.getColor(this@SettingsActivity, R.color.see_text))
             setHintTextColor(ContextCompat.getColor(this@SettingsActivity, R.color.see_secondary_text))
