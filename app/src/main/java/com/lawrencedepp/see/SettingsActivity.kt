@@ -100,6 +100,11 @@ class SettingsActivity : ComponentActivity() {
         addSlider(body, SeeText.t(this, "شفافية نص المدد", "Duration text opacity"), "text_alpha", 100, 100, "٪")
         addSlider(body, SeeText.t(this, "المسافة بين الأيقونات", "Icon spacing"), "item_gap", 48, 16, "dp")
         addSlider(body, SeeText.t(this, "ظل نص المدد", "Duration text shadow"), "text_shadow", 10, 2, "")
+        body.addView(TextView(this).apply {
+            text = SeeText.t(this@SettingsActivity, "يحافظ See على تمرير اللمس إلى التطبيقات خلف الشريط؛ وقد يحد Android من العتامة القصوى لهذا الغرض.", "See preserves touch pass-through to apps beneath the overlay; Android may limit maximum opacity to enforce this.")
+            textSize = 12f
+            setTextColor(ContextCompat.getColor(this@SettingsActivity, R.color.see_secondary_text))
+        })
         val overlayPrefs = getSharedPreferences("overlay_settings", MODE_PRIVATE)
         val textColors = RadioGroup(this).apply { orientation = RadioGroup.VERTICAL }
         textColors.addView(RadioButton(this).apply { id = 0; text = SeeText.t(this@SettingsActivity, "تلقائي (أبيض مع ظل)", "Automatic (white with shadow)"); setTextColor(Color.WHITE) })
