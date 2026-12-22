@@ -156,6 +156,7 @@ class UsageOverlayService : Service() {
         foregroundSince = if (activePackage != null) midnight else 0L
         foregroundSinceElapsed = if (activePackage != null) midnightElapsed else 0L
         storedDay = key
+        lastEventQuery = maxOf(lastEventQuery, midnight)
     }
 
     private fun addToRecency(pkg: String) {
