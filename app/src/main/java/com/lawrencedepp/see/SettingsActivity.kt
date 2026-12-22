@@ -9,7 +9,7 @@ import android.graphics.Typeface
 import android.content.ComponentName
 import android.graphics.drawable.Icon
 import android.os.Build
-import android.service.quicksettings.TileService
+import android.app.StatusBarManager
 import android.net.Uri
 import android.view.Gravity
 import android.view.MotionEvent
@@ -207,8 +207,7 @@ class SettingsActivity : ComponentActivity() {
             text = SeeText.t(this@SettingsActivity, "إضافة See إلى لوحة الإعدادات السريعة", "Add See to Quick Settings")
             setOnClickListener {
                 if (Build.VERSION.SDK_INT >= 33) {
-                    TileService.requestAddTileService(
-                        this@SettingsActivity,
+                    getSystemService(StatusBarManager::class.java).requestAddTileService(
                         ComponentName(this@SettingsActivity, SeeOverlayTileService::class.java),
                         "See",
                         Icon.createWithResource(this@SettingsActivity, R.drawable.ic_see),
