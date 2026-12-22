@@ -22,6 +22,7 @@ import android.os.PowerManager
 import android.telephony.TelephonyManager
 import android.content.pm.PackageManager
 import android.provider.Settings
+import android.provider.MediaStore
 import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
@@ -72,6 +73,11 @@ class UsageOverlayService : Service() {
     private val homePackages: Set<String> by lazy {
         val homeIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
         packageManager.queryIntentActivities(homeIntent, 0).mapNotNull { it.activityInfo?.packageName }.toSet()
+    }
+    private val cameraPackages: Set<String> by lazy {
+        listOf(MediaStore.ACTION_IMAGE_CAPTURE, MediaStore.ACTION_VIDEO_CAPTURE)
+            .flatMap { action -> packageManager.queryIntentActivities(Intent(action), 0) }
+            .mapNotNull { it.activityInfo?.packageName }.toSet()
     }
 
     private val tick = object : Runnable {
@@ -491,7 +497,7 @@ class UsageOverlayService : Service() {
             })
             view.addView(item)
         }
-        val hideForCurrentApp = overlayForegroundPackage in hiddenOverlayPackages()
+        val hideForCurrentApp = overlayForegroundPackage in hiddenOverlayPackages() || overlayForegroundPackage in cameraPackages
         view.visibility = if (overlayItems.isEmpty() || !overlayPrefs.getBoolean("overlay_enabled", true) || hideForCurrentApp || keyboardVisible || callActive) View.GONE else View.VISIBLE
         val params = view.layoutParams as? WindowManager.LayoutParams
         if (params != null) {
