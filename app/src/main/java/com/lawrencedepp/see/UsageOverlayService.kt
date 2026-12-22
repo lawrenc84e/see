@@ -114,6 +114,20 @@ class UsageOverlayService : Service() {
             lastUsed.clear()
             recency.clear()
             storedDay = todayKey()
+            foregroundPackage = prefs.getString("foreground_package", null)
+            val elapsedNow = SystemClock.elapsedRealtime()
+            val nowWall = System.currentTimeMillis()
+            val midnight = startOfToday(nowWall)
+            val savedElapsed = prefs.getLong("foreground_since_elapsed", 0L)
+            if (foregroundPackage != null && savedElapsed in 1L..elapsedNow) {
+                foregroundSince = midnight
+                foregroundSinceElapsed = (elapsedNow - (nowWall - midnight)).coerceAtLeast(0L)
+            } else {
+                foregroundPackage = null
+                foregroundSince = 0L
+                foregroundSinceElapsed = 0L
+            }
+            lastEventQuery = midnight
         } else {
             prefs.getString("recency", "")?.split("|")
                 ?.filter { it.isNotBlank() }
