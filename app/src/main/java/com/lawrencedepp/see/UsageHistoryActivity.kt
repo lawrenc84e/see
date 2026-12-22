@@ -93,7 +93,7 @@ class UsageHistoryActivity : ComponentActivity() {
             hint = SeeText.t(this@UsageHistoryActivity, "ابحث عن تطبيق", "Search apps")
             textSize = 15f
             isSingleLine = true
-            setTextColor(ContextCompat.getColor(this@UsageHistoryActivity, R.color.see_text))
+            setTextColor(statTextColor())
             setHintTextColor(statSecondaryColor())
             addTextChangedListener(object : TextWatcher {
                 override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
@@ -183,8 +183,14 @@ class UsageHistoryActivity : ComponentActivity() {
         content.addView(TextView(this).apply {
             text = SeeText.t(this@UsageHistoryActivity, "إجمالي الاستخدام: ${formatDuration(total)}", "Total usage: ${formatDuration(total)}")
             textSize = 18f
-            setTextColor(ContextCompat.getColor(this@UsageHistoryActivity, R.color.see_text))
+            setTextColor(statTextColor())
             setPadding(0, dp(18), 0, dp(4))
+        })
+        content.addView(TextView(this).apply {
+            text = SeeText.t(this@UsageHistoryActivity, "عدد التطبيقات المستخدمة: ${rows.size}", "Apps used: ${rows.size}")
+            textSize = 13f
+            setTextColor(statSecondaryColor())
+            setPadding(0, 0, 0, dp(8))
         })
         content.addView(TextView(this).apply {
             text = if (change == null) SeeText.t(this@UsageHistoryActivity, "لا تتوفر بيانات للفترة السابقة", "No data for the previous period") else {
@@ -199,7 +205,7 @@ class UsageHistoryActivity : ComponentActivity() {
             content.addView(TextView(this).apply {
                 text = if (rows.isEmpty()) SeeText.t(this@UsageHistoryActivity, "لا توجد بيانات لهذه الفترة", "No data for this period") else SeeText.t(this@UsageHistoryActivity, "لا توجد نتائج", "No results")
                 textSize = 15f
-                setTextColor(ContextCompat.getColor(this@UsageHistoryActivity, R.color.see_secondary_text))
+                setTextColor(statSecondaryColor())
                 setPadding(0, dp(24), 0, dp(24))
             })
             return
@@ -224,14 +230,14 @@ class UsageHistoryActivity : ComponentActivity() {
             item.addView(TextView(this).apply {
                 text = label
                 textSize = 15f
-                setTextColor(ContextCompat.getColor(this@UsageHistoryActivity, R.color.see_text))
+                setTextColor(statTextColor())
                 setPadding(dp(12), 0, dp(12), 0)
                 layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
             })
             item.addView(TextView(this).apply {
                 text = formatDuration(row.durationMs)
                 textSize = 14f
-                setTextColor(ContextCompat.getColor(this@UsageHistoryActivity, R.color.see_secondary_text))
+                setTextColor(statSecondaryColor())
             })
             content.addView(item)
             val dashboard = getSharedPreferences("see_settings", MODE_PRIVATE).getInt("stats_design", 1) == 2
