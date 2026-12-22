@@ -456,7 +456,10 @@ class UsageOverlayService : Service() {
             val yFraction = overlayPrefs.getFloat(if (landscape) "landscape_y" else "portrait_y", 0.10f)
             params.width = WindowManager.LayoutParams.WRAP_CONTENT
             params.gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-            params.x = ((xFraction.coerceIn(0f, 1f) - 0.5f) * resources.displayMetrics.widthPixels).toInt()
+            val screenWidth = resources.displayMetrics.widthPixels
+            val centerX = (xFraction.coerceIn(0f, 1f) * screenWidth)
+                .coerceIn(view.width / 2f, (screenWidth - view.width / 2f).coerceAtLeast(view.width / 2f))
+            params.x = (centerX - screenWidth / 2f).toInt()
             params.y = (yFraction.coerceIn(0f, 1f) * resources.displayMetrics.heightPixels - view.height / 2f).toInt().coerceIn(0, (resources.displayMetrics.heightPixels - view.height).coerceAtLeast(0))
             try { wm.updateViewLayout(view, params) } catch (_: Exception) { }
         }
