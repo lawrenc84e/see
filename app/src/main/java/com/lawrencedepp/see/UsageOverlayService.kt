@@ -1,6 +1,8 @@
 package com.lawrencedepp.see
 
 import android.app.Notification
+import android.app.MediaSessionManager
+import android.content.ComponentName
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.Service
@@ -14,6 +16,7 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.SystemClock
+import android.media.session.PlaybackState
 import android.provider.Settings
 import android.view.Gravity
 import android.view.View
@@ -39,6 +42,7 @@ class UsageOverlayService : Service() {
     private var lastInstalledRefresh = 0L
     private val totals = linkedMapOf<String, Long>()
     private val lastUsed = linkedMapOf<String, Long>()
+    private val mediaCheckpoints = linkedMapOf<String, Long>()
     private lateinit var database: UsageDatabase
     private val recency = mutableListOf<String>()
     private fun excludedPackages(): Set<String> =
@@ -161,6 +165,12 @@ class UsageOverlayService : Service() {
         if (activePackage != null && foregroundSinceElapsed > 0L && midnightElapsed > foregroundSinceElapsed) {
             totals[activePackage] = (totals[activePackage] ?: 0L) + (midnightElapsed - foregroundSinceElapsed)
         }
+        mediaCheckpoints.toMap().forEach { (pkg, checkpoint) ->
+            if (midnightElapsed > checkpoint) {
+                totals[pkg] = (totals[pkg] ?: 0L) + (midnightElapsed - checkpoint)
+                mediaCheckpoints[pkg] = midnightElapsed
+            }
+        }
         database.saveDay(storedDay, totals, lastUsed)
         totals.clear()
         lastUsed.clear()
@@ -170,6 +180,39 @@ class UsageOverlayService : Service() {
         storedDay = key
         lastEventQuery = maxOf(lastEventQuery, midnight)
         applyRetentionPolicy()
+    }
+
+
+    private fun updateMediaUsage() {
+        val playingPackages = try {
+            if (!MediaAccess.isGranted(this)) emptySet()
+            else {
+                val manager = getSystemService(Context.MEDIA_SESSION_SERVICE) as MediaSessionManager
+                manager.getActiveSessions(ComponentName(this, SeeMediaNotificationListener::class.java))
+                    .filter { it.playbackState?.state == PlaybackState.STATE_PLAYING }
+                    .map { it.packageName }
+                    .filter { it != foregroundPackage && it !in excludedPackages() && it !in homePackages }
+                    .toSet()
+            }
+        } catch (_: SecurityException) {
+            emptySet()
+        } catch (_: Exception) {
+            emptySet()
+        }
+
+        val nowElapsed = SystemClock.elapsedRealtime()
+        val nowWall = System.currentTimeMillis()
+        mediaCheckpoints.toMap().forEach { (pkg, checkpoint) ->
+            val delta = (nowElapsed - checkpoint).coerceAtLeast(0L)
+            if (delta > 0L) totals[pkg] = (totals[pkg] ?: 0L) + delta
+            if (pkg in playingPackages) mediaCheckpoints[pkg] = nowElapsed
+            else mediaCheckpoints.remove(pkg)
+        }
+        playingPackages.filterNot { it in mediaCheckpoints }.forEach { pkg ->
+            mediaCheckpoints[pkg] = nowElapsed
+            addToRecency(pkg)
+            lastUsed[pkg] = nowWall
+        }
     }
 
     private fun flushActiveUsage() {
@@ -252,6 +295,7 @@ class UsageOverlayService : Service() {
             }
         }
 
+        updateMediaUsage()
         if (foregroundPackage in excludedPackages()) closeForeground(now)
         val excludedNow = excludedPackages()
         recency.removeAll { it in excludedNow }
