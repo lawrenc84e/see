@@ -159,6 +159,16 @@ class UsageOverlayService : Service() {
         lastEventQuery = maxOf(lastEventQuery, midnight)
     }
 
+    private fun flushActiveUsage() {
+        val pkg = foregroundPackage ?: return
+        if (foregroundSinceElapsed <= 0L) return
+        val nowElapsed = SystemClock.elapsedRealtime()
+        val delta = (nowElapsed - foregroundSinceElapsed).coerceAtLeast(0L)
+        if (delta > 0L) totals[pkg] = (totals[pkg] ?: 0L) + delta
+        foregroundSinceElapsed = nowElapsed
+        foregroundSince = System.currentTimeMillis()
+    }
+
     private fun addToRecency(pkg: String) {
         recency.remove(pkg)
         recency.add(0, pkg)
@@ -219,6 +229,7 @@ class UsageOverlayService : Service() {
             }
         }
 
+        flushActiveUsage()
         lastEventQuery = now
         saveToday()
     }
