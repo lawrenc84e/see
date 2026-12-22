@@ -192,6 +192,7 @@ class UsageOverlayService : Service() {
         } else if (storedDay != todayKey()) {
             totals.clear()
             lastUsed.clear()
+            firstUsed.clear()
             recency.clear()
             storedDay = todayKey()
             foregroundPackage = prefs.getString("foreground_package", null)
@@ -212,6 +213,7 @@ class UsageOverlayService : Service() {
             foregroundPackage?.let { pkg ->
                 addToRecency(pkg)
                 lastUsed[pkg] = midnight
+                firstUsed[pkg] = midnight
             }
         } else {
             prefs.getString("recency", "")?.split("|")
@@ -286,7 +288,7 @@ class UsageOverlayService : Service() {
                 mediaCheckpoints[pkg] = midnightElapsed
             }
         }
-        database.saveDay(storedDay, totals, lastUsed)
+        database.saveDay(storedDay, totals, lastUsed, firstUsed)
         totals.clear()
         lastUsed.clear()
         firstUsed.clear()
@@ -410,6 +412,7 @@ class UsageOverlayService : Service() {
         if (currentGeneration != clearGeneration) {
             totals.clear()
             lastUsed.clear()
+            firstUsed.clear()
             recency.clear()
             mediaCheckpoints.clear()
             foregroundPackage?.let { pkg ->
@@ -417,6 +420,7 @@ class UsageOverlayService : Service() {
                 foregroundSinceElapsed = SystemClock.elapsedRealtime()
                 addToRecency(pkg)
                 lastUsed[pkg] = now
+                firstUsed[pkg] = now
             }
             clearGeneration = currentGeneration
         }
@@ -438,6 +442,7 @@ class UsageOverlayService : Service() {
             removed.forEach { pkg ->
                 totals.remove(pkg)
                 lastUsed.remove(pkg)
+                firstUsed.remove(pkg)
                 recency.remove(pkg)
             }
             lastInstalledRefresh = now
