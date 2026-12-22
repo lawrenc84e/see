@@ -215,6 +215,11 @@ class SettingsActivity : ComponentActivity() {
             text = SeeText.t(this@SettingsActivity, "إدارة إذن رصد الوسائط", "Manage media access")
             setOnClickListener { startActivity(android.content.Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
         })
+        body.addView(TextView(this).apply {
+            text = SeeText.t(this@SettingsActivity, "يُستخدم هذا الإذن لمعرفة حالة تشغيل الوسائط فقط، ولا يحفظ See محتوى الإشعارات.", "This access is used only to detect media playback state. See does not store notification contents.")
+            textSize = 12f
+            setTextColor(ContextCompat.getColor(this@SettingsActivity, R.color.see_secondary_text))
+        })
 
         addSection(body, SeeText.t(this, "ملفات إعدادات الشريط", "Overlay profiles"))
         body.addView(TextView(this).apply {
