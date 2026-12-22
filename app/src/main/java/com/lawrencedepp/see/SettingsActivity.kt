@@ -158,6 +158,9 @@ class SettingsActivity : ComponentActivity() {
         previewBar = sample
         applyPreviewFont()
         preview.addView(sample, FrameLayout.LayoutParams(-2, -2))
+        val isLandscape = resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+        previewX = getSharedPreferences("overlay_settings", MODE_PRIVATE).getFloat(if (isLandscape) "landscape_x" else "portrait_x", 0.5f)
+        previewY = getSharedPreferences("overlay_settings", MODE_PRIVATE).getFloat(if (isLandscape) "landscape_y" else "portrait_y", 0.10f)
         preview.post { placePreviewBar() }
         var touchOffsetX = 0f
         var touchOffsetY = 0f
