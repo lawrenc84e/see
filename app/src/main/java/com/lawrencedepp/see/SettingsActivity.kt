@@ -414,6 +414,16 @@ class SettingsActivity : ComponentActivity() {
             contentResolver.openInputStream(uri)?.use { input ->
                 FileOutputStream(target).use { output -> input.copyTo(output) }
             } ?: return
+            if (target.length() > 20L * 1024L * 1024L) {
+                target.delete()
+                throw IllegalArgumentException("Font file is too large")
+            }
+            try {
+                Typeface.createFromFile(target)
+            } catch (error: Exception) {
+                target.delete()
+                throw error
+            }
             val prefs = getSharedPreferences("see_settings", MODE_PRIVATE)
             val fonts = prefs.getStringSet("custom_fonts", emptySet())?.toMutableSet() ?: mutableSetOf()
             fonts.add(target.name)
