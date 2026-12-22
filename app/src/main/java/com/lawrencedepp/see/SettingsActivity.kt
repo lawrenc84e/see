@@ -73,10 +73,10 @@ class SettingsActivity : ComponentActivity() {
         addSlider(body, "المسافة بين الأيقونات", "item_gap", 48, 16, "dp")
         addSlider(body, "ظل نص المدد", "text_shadow", 10, 2, "")
         val textColors = RadioGroup(this).apply { orientation = RadioGroup.VERTICAL }
-        textColors.addView(RadioButton(this).apply { id = 0; text = "تلقائي (أبيض مع ظل)" })
-        textColors.addView(RadioButton(this).apply { id = 1; text = "أبيض" })
-        textColors.addView(RadioButton(this).apply { id = 2; text = "أسود" })
-        textColors.addView(RadioButton(this).apply { id = 3; text = "بنفسجي" })
+        textColors.addView(RadioButton(this).apply { id = 0; text = "تلقائي (أبيض مع ظل)"; setTextColor(Color.WHITE) })
+        textColors.addView(RadioButton(this).apply { id = 1; text = "أبيض"; setTextColor(Color.WHITE) })
+        textColors.addView(RadioButton(this).apply { id = 2; text = "أسود"; setTextColor(Color.WHITE) })
+        textColors.addView(RadioButton(this).apply { id = 3; text = "بنفسجي"; setTextColor(Color.WHITE) })
         textColors.check(prefs.getInt("text_color_choice", 0))
         textColors.setOnCheckedChangeListener { _, choice ->
             val color = when (choice) {
@@ -116,7 +116,7 @@ class SettingsActivity : ComponentActivity() {
             addView(TextView(this@SettingsActivity).apply { text = "◉\\n35د"; gravity = Gravity.CENTER; setTextColor(Color.WHITE); textSize = 12f; setPadding(dp(10), 0, dp(10), 0) })
             addView(TextView(this@SettingsActivity).apply { text = "◉\\n1س 20د"; gravity = Gravity.CENTER; setTextColor(Color.WHITE); textSize = 12f })
             background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(0x443FFFFFF)
+                setColor(0x44FFFFFF)
                 cornerRadius = dp(12).toFloat()
             }
         }
@@ -174,8 +174,8 @@ class SettingsActivity : ComponentActivity() {
 
         addSection(body, "تصميم الإحصائيات")
         val design = RadioGroup(this).apply { orientation = RadioGroup.VERTICAL }
-        design.addView(RadioButton(this).apply { id = 1; text = "Minimal — هادئ وبسيط" })
-        design.addView(RadioButton(this).apply { id = 2; text = "لوحة تحكم احترافية" })
+        design.addView(RadioButton(this).apply { id = 1; text = "Minimal — هادئ وبسيط"; setTextColor(Color.WHITE) })
+        design.addView(RadioButton(this).apply { id = 2; text = "لوحة تحكم احترافية"; setTextColor(Color.WHITE) })
         design.check(prefs.getInt("stats_design", 1))
         design.setOnCheckedChangeListener { _, checked ->
             prefs.edit().putInt("stats_design", checked).apply()
@@ -184,8 +184,8 @@ class SettingsActivity : ComponentActivity() {
 
         addSection(body, "ترتيب التطبيقات")
         val sorting = RadioGroup(this).apply { orientation = RadioGroup.VERTICAL }
-        sorting.addView(RadioButton(this).apply { id = 1; text = "حسب آخر استخدام" })
-        sorting.addView(RadioButton(this).apply { id = 2; text = "حسب الأكثر استخداماً" })
+        sorting.addView(RadioButton(this).apply { id = 1; text = "حسب آخر استخدام"; setTextColor(Color.WHITE) })
+        sorting.addView(RadioButton(this).apply { id = 2; text = "حسب الأكثر استخداماً"; setTextColor(Color.WHITE) })
         sorting.check(prefs.getInt("sort_order", 2))
         sorting.setOnCheckedChangeListener { _, checked ->
             prefs.edit().putInt("sort_order", checked).apply()
@@ -194,10 +194,10 @@ class SettingsActivity : ComponentActivity() {
 
         addSection(body, "الاحتفاظ بالسجلات")
         val retention = RadioGroup(this).apply { orientation = RadioGroup.VERTICAL }
-        retention.addView(RadioButton(this).apply { id = 0; text = "الاحتفاظ بلا حد زمني" })
-        retention.addView(RadioButton(this).apply { id = 30; text = "آخر 30 يوماً" })
-        retention.addView(RadioButton(this).apply { id = 90; text = "آخر 90 يوماً" })
-        retention.addView(RadioButton(this).apply { id = 365; text = "آخر 365 يوماً" })
+        retention.addView(RadioButton(this).apply { id = 0; text = "الاحتفاظ بلا حد زمني"; setTextColor(Color.WHITE) })
+        retention.addView(RadioButton(this).apply { id = 30; text = "آخر 30 يوماً"; setTextColor(Color.WHITE) })
+        retention.addView(RadioButton(this).apply { id = 90; text = "آخر 90 يوماً"; setTextColor(Color.WHITE) })
+        retention.addView(RadioButton(this).apply { id = 365; text = "آخر 365 يوماً"; setTextColor(Color.WHITE) })
         retention.check(prefs.getInt("retention_days", 0))
         retention.setOnCheckedChangeListener { _, days ->
             prefs.edit().putInt("retention_days", days).apply()
