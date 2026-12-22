@@ -267,7 +267,7 @@ class UsageOverlayService : Service() {
         val view = overlay ?: LinearLayout(this).also { container ->
             overlay = container
             val params = WindowManager.LayoutParams(
-                WindowManager.LayoutParams.MATCH_PARENT,
+                WindowManager.LayoutParams.WRAP_CONTENT,
                 WindowManager.LayoutParams.WRAP_CONTENT,
                 WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
@@ -276,7 +276,12 @@ class UsageOverlayService : Service() {
                 PixelFormat.TRANSLUCENT
             ).apply {
                 gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-                y = 100
+                val prefs = getSharedPreferences("overlay_settings", Context.MODE_PRIVATE)
+                val landscape = resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+                val xFraction = prefs.getFloat(if (landscape) "landscape_x" else "portrait_x", 0.5f)
+                val yFraction = prefs.getFloat(if (landscape) "landscape_y" else "portrait_y", 0.10f)
+                x = ((xFraction.coerceIn(0f, 1f) - 0.5f) * resources.displayMetrics.widthPixels).toInt()
+                y = (yFraction.coerceIn(0f, 1f) * resources.displayMetrics.heightPixels).toInt()
             }
             try {
                 wm.addView(container, params)
@@ -291,12 +296,17 @@ class UsageOverlayService : Service() {
         view.gravity = Gravity.CENTER
         view.setPadding(12, 8, 12, 8)
         view.setBackgroundColor(android.graphics.Color.TRANSPARENT)
-
+        val overlayPrefs = getSharedPreferences("overlay_settings", Context.MODE_PRIVATE)
+        val iconAlpha = overlayPrefs.getInt("icon_alpha", 100).coerceIn(0, 100) / 100f
+        val textAlpha = overlayPrefs.getInt("text_alpha", 100).coerceIn(0, 100) / 100f
+        val itemGap = overlayPrefs.getInt("item_gap", 16).coerceIn(0, 48)
+        val textColor = overlayPrefs.getInt("text_color", android.graphics.Color.WHITE)
+        val shadow = overlayPrefs.getInt("text_shadow", 2).coerceIn(0, 10).toFloat()
         recency.take(5).forEach { pkg ->
             val item = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
-                setPadding(8, 0, 8, 0)
+                setPadding(itemGap / 2, 0, itemGap / 2, 0)
             }
             val icon = try {
                 packageManager.getApplicationIcon(pkg)
@@ -306,6 +316,7 @@ class UsageOverlayService : Service() {
             if (icon != null) {
                 item.addView(ImageView(this).apply {
                     setImageDrawable(icon)
+                    alpha = iconAlpha
                     layoutParams = LinearLayout.LayoutParams(dp(42), dp(42))
                 })
             }
@@ -321,12 +332,24 @@ class UsageOverlayService : Service() {
             item.addView(TextView(this).apply {
                 text = label
                 textSize = 11f
-                setTextColor(android.graphics.Color.WHITE)
-                setShadowLayer(2f, 0f, 1f, android.graphics.Color.BLACK)
+                setTextColor(textColor)
+                alpha = textAlpha
+                if (shadow > 0f) setShadowLayer(shadow, 0f, 1f, android.graphics.Color.BLACK)
             })
             view.addView(item)
         }
         view.visibility = if (recency.isEmpty()) View.GONE else View.VISIBLE
+        val params = view.layoutParams as? WindowManager.LayoutParams
+        if (params != null) {
+            val landscape = resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+            val xFraction = overlayPrefs.getFloat(if (landscape) "landscape_x" else "portrait_x", 0.5f)
+            val yFraction = overlayPrefs.getFloat(if (landscape) "landscape_y" else "portrait_y", 0.10f)
+            params.width = WindowManager.LayoutParams.WRAP_CONTENT
+            params.gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+            params.x = ((xFraction.coerceIn(0f, 1f) - 0.5f) * resources.displayMetrics.widthPixels).toInt()
+            params.y = (yFraction.coerceIn(0f, 1f) * resources.displayMetrics.heightPixels).toInt()
+            try { wm.updateViewLayout(view, params) } catch (_: Exception) { }
+        }
     }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
