@@ -153,10 +153,6 @@ class SettingsActivity : ComponentActivity() {
             addView(TextView(this@SettingsActivity).apply { text = "◉\\n12د"; gravity = Gravity.CENTER; setTextColor(Color.WHITE); textSize = 12f })
             addView(TextView(this@SettingsActivity).apply { text = "◉\\n35د"; gravity = Gravity.CENTER; setTextColor(Color.WHITE); textSize = 12f; setPadding(dp(10), 0, dp(10), 0) })
             addView(TextView(this@SettingsActivity).apply { text = "◉\\n1س 20د"; gravity = Gravity.CENTER; setTextColor(Color.WHITE); textSize = 12f })
-            background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(Color.argb(68, 255, 255, 255))
-                cornerRadius = dp(12).toFloat()
-            }
         }
         previewBar = sample
         applyPreviewFont()
