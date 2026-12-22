@@ -41,7 +41,9 @@ class UsageOverlayService : Service() {
     private val lastUsed = linkedMapOf<String, Long>()
     private lateinit var database: UsageDatabase
     private val recency = mutableListOf<String>()
-    private val excluded = setOf("com.lawrencedepp.see")
+    private fun excludedPackages(): Set<String> =
+        getSharedPreferences("see_settings", Context.MODE_PRIVATE)
+            .getStringSet("excluded_apps", emptySet())?.toSet().orEmpty() + packageName
     private val homePackages: Set<String> by lazy {
         val homeIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
         packageManager.queryIntentActivities(homeIntent, 0).mapNotNull { it.activityInfo?.packageName }.toSet()
@@ -215,7 +217,7 @@ class UsageOverlayService : Service() {
                 closeForeground(timestamp, eventElapsed)
                 continue
             }
-            if (pkg in excluded) continue
+            if (pkg in excludedPackages()) continue
             when (event.eventType) {
                 UsageEvents.Event.MOVE_TO_FOREGROUND,
                 UsageEvents.Event.ACTIVITY_RESUMED -> {
@@ -240,6 +242,9 @@ class UsageOverlayService : Service() {
             }
         }
 
+        if (foregroundPackage in excludedPackages()) closeForeground(now)
+        val excludedNow = excludedPackages()
+        recency.removeAll { it in excludedNow }
         flushActiveUsage()
         lastEventQuery = now
         saveToday()
