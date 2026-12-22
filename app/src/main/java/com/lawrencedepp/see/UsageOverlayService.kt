@@ -515,8 +515,22 @@ class UsageOverlayService : Service() {
         }
     }
 
+    private fun hasUsageAccess(): Boolean {
+        val ops = getSystemService(Context.APP_OPS_SERVICE) as android.app.AppOpsManager
+        @Suppress("DEPRECATION")
+        return ops.checkOpNoThrow(
+            android.app.AppOpsManager.OPSTR_GET_USAGE_STATS,
+            android.os.Process.myUid(),
+            packageName
+        ) == android.app.AppOpsManager.MODE_ALLOWED
+    }
+
     private fun renderOverlay() {
         val wm = windowManager ?: return
+        if (!hasUsageAccess()) {
+            overlay?.visibility = View.GONE
+            return
+        }
         if (Build.VERSION.SDK_INT >= 23 && !Settings.canDrawOverlays(this)) {
             overlay?.let { try { wm.removeView(it) } catch (_: Exception) { } }
             overlay = null
