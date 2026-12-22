@@ -127,6 +127,15 @@ class UsageOverlayService : Service() {
             }
         }
         if (lastEventQuery <= 0L) lastEventQuery = maxOf(startOfToday(), System.currentTimeMillis() - 60_000L)
+        applyRetentionPolicy()
+    }
+
+    private fun applyRetentionPolicy() {
+        val days = getSharedPreferences("see_settings", Context.MODE_PRIVATE).getInt("retention_days", 0)
+        if (days > 0) {
+            val cutoff = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, -days) }
+            database.deleteBefore(SimpleDateFormat("yyyy-MM-dd", Locale.US).format(cutoff.time))
+        }
     }
 
     private fun saveToday() {
@@ -160,6 +169,7 @@ class UsageOverlayService : Service() {
         foregroundSinceElapsed = if (activePackage != null) midnightElapsed else 0L
         storedDay = key
         lastEventQuery = maxOf(lastEventQuery, midnight)
+        applyRetentionPolicy()
     }
 
     private fun flushActiveUsage() {
