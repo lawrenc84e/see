@@ -2,6 +2,8 @@ plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
 }
+val ciVersionCode = providers.environmentVariable("GITHUB_RUN_NUMBER").orNull?.toIntOrNull() ?: 2
+
 android {
     namespace = "com.lawrencedepp.see"
     compileSdk = 35
@@ -9,8 +11,8 @@ android {
         applicationId = "com.lawrencedepp.see"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
-        versionName = "0.2.0"
+        versionCode = ciVersionCode
+        versionName = "0.2.$ciVersionCode"
     }
     buildTypes { release { isMinifyEnabled = false } }
     compileOptions {
