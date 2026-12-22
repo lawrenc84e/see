@@ -66,6 +66,7 @@ class MainActivity : ComponentActivity() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
+            layoutDirection = SeeText.layoutDirection(this@MainActivity)
             setPadding(dp(22), dp(28), dp(22), dp(24))
             background = GradientDrawable(
                 GradientDrawable.Orientation.TL_BR,
@@ -94,7 +95,7 @@ class MainActivity : ComponentActivity() {
             setTextColor(Color.WHITE)
         })
         content.addView(TextView(this).apply {
-            text = "متابعة استخدام تطبيقاتك في الوقت الفعلي"
+            text = SeeText.t(this@MainActivity, "متابعة استخدام تطبيقاتك في الوقت الفعلي", "Track your app usage in real time")
             textSize = 14f
             gravity = Gravity.CENTER
             setTextColor(0xFFD4C9F5.toInt())
@@ -103,10 +104,10 @@ class MainActivity : ComponentActivity() {
 
         val status = TextView(this).apply {
             text = buildString {
-                append("إشعارات الخدمة: ").append(if (hasNotificationPermission()) "مفعّلة" else "مطلوبة")
-                append("\nإحصاءات الاستخدام: ").append(if (hasUsageAccess()) "مفعّلة" else "مطلوبة")
-                append("\nالظهور فوق التطبيقات: ").append(if (Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(this@MainActivity)) "مفعّلة" else "مطلوبة")
-                append("\nرصد تشغيل الوسائط بالخلفية: ").append(if (hasMediaAccess()) "مفعّل" else "مطلوب")
+                append(SeeText.t(this@MainActivity, "إشعارات الخدمة: ", "Service notifications: ")).append(if (hasNotificationPermission()) SeeText.t(this@MainActivity, "مفعّلة", "Enabled") else SeeText.t(this@MainActivity, "مطلوبة", "Required"))
+                append("\n" + SeeText.t(this@MainActivity, "إحصاءات الاستخدام: ", "Usage access: ")).append(if (hasUsageAccess()) SeeText.t(this@MainActivity, "مفعّلة", "Enabled") else SeeText.t(this@MainActivity, "مطلوبة", "Required"))
+                append("\n" + SeeText.t(this@MainActivity, "الظهور فوق التطبيقات: ", "Display over other apps: ")).append(if (Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(this@MainActivity)) SeeText.t(this@MainActivity, "مفعّلة", "Enabled") else SeeText.t(this@MainActivity, "مطلوبة", "Required"))
+                append("\n" + SeeText.t(this@MainActivity, "رصد تشغيل الوسائط بالخلفية: ", "Background media detection: ")).append(if (hasMediaAccess()) SeeText.t(this@MainActivity, "مفعّل", "Enabled") else SeeText.t(this@MainActivity, "مطلوب", "Required"))
             }
             textSize = 14f
             setTextColor(Color.WHITE)
@@ -120,28 +121,28 @@ class MainActivity : ComponentActivity() {
         content.addView(status, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(18) })
 
         when {
-            !hasNotificationPermission() -> addActionButton(content, "السماح بإشعار الخدمة") { requestNextPermissionIfNeeded() }
-            !hasUsageAccess() -> addActionButton(content, "منح صلاحية إحصاءات الاستخدام") {
+            !hasNotificationPermission() -> addActionButton(content, SeeText.t(this@MainActivity, "السماح بإشعار الخدمة", "Allow service notification")) { requestNextPermissionIfNeeded() }
+            !hasUsageAccess() -> addActionButton(content, SeeText.t(this@MainActivity, "منح صلاحية إحصاءات الاستخدام", "Grant usage access")) {
                 startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
             }
             Build.VERSION.SDK_INT >= 23 && !Settings.canDrawOverlays(this) ->
-                addActionButton(content, "السماح بالظهور فوق التطبيقات") {
+                addActionButton(content, SeeText.t(this@MainActivity, "السماح بالظهور فوق التطبيقات", "Allow display over other apps")) {
                     startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
                 }
             !hasMediaAccess() ->
-                addActionButton(content, "السماح برصد تشغيل الموسيقى والوسائط بالخلفية") {
+                addActionButton(content, SeeText.t(this@MainActivity, "السماح برصد تشغيل الموسيقى والوسائط بالخلفية", "Allow background media playback detection")) {
                     startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
                 }
-            else -> addActionButton(content, "تشغيل See") {
+            else -> addActionButton(content, SeeText.t(this@MainActivity, "تشغيل See", "Start See")) {
                 ContextCompat.startForegroundService(this, Intent(this, UsageOverlayService::class.java))
                 render()
             }
         }
 
-        addActionButton(content, "الإعدادات") {
+        addActionButton(content, SeeText.t(this@MainActivity, "الإعدادات", "Settings")) {
             startActivity(Intent(this, SettingsActivity::class.java))
         }
-        addActionButton(content, "سجل الاستخدام والإحصائيات") {
+        addActionButton(content, SeeText.t(this@MainActivity, "سجل الاستخدام والإحصائيات", "Usage history and statistics")) {
             startActivity(Intent(this, UsageHistoryActivity::class.java))
         }
         setContentView(root)
