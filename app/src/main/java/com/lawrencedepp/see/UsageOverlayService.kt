@@ -551,7 +551,7 @@ class UsageOverlayService : Service() {
         view.removeAllViews()
         view.orientation = LinearLayout.HORIZONTAL
         view.gravity = Gravity.CENTER
-        view.setPadding(12, 8, 12, 8)
+        view.setPadding(dp(12), dp(8), dp(12), dp(8))
         view.setBackgroundColor(android.graphics.Color.TRANSPARENT)
         val overlayPrefs = getSharedPreferences("overlay_settings", Context.MODE_PRIVATE)
         val iconAlpha = overlayPrefs.getInt("icon_alpha", 100).coerceIn(0, 100) / 100f
