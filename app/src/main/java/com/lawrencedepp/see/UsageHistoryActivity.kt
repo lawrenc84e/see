@@ -228,7 +228,11 @@ class UsageHistoryActivity : ComponentActivity() {
                 packageManager.getApplicationLabel(packageManager.getApplicationInfo(row.packageName, 0)).toString()
             } catch (_: Exception) { row.packageName }
             item.addView(TextView(this).apply {
-                text = label
+                text = label + "\n" + SeeText.t(
+                    this@UsageHistoryActivity,
+                    "من ${formatDateTime(row.firstUsedMs)} إلى ${formatDateTime(row.lastUsedMs)}",
+                    "From ${formatDateTime(row.firstUsedMs)} to ${formatDateTime(row.lastUsedMs)}"
+                )
                 textSize = 15f
                 setTextColor(statTextColor())
                 setPadding(dp(12), 0, dp(12), 0)
@@ -270,6 +274,9 @@ class UsageHistoryActivity : ComponentActivity() {
     private fun statSecondaryColor(): Int =
         if (isMinimalDesign()) Color.rgb(105, 99, 118)
         else ContextCompat.getColor(this, R.color.see_secondary_text)
+
+    private fun formatDateTime(time: Long): String =
+        SimpleDateFormat("d MMM HH:mm", if (SeeText.isArabic(this)) Locale("ar") else Locale.ENGLISH).format(Date(time))
 
     private fun formatDuration(ms: Long): String {
         val minutes = ms.coerceAtLeast(0L) / 60_000L
