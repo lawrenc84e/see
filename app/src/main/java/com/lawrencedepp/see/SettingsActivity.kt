@@ -110,7 +110,7 @@ class SettingsActivity : ComponentActivity() {
         })
         val overlayPrefs = getSharedPreferences("overlay_settings", MODE_PRIVATE)
         val textColors = RadioGroup(this).apply { orientation = RadioGroup.VERTICAL }
-        textColors.addView(RadioButton(this).apply { id = 0; text = SeeText.t(this@SettingsActivity, "تلقائي (أبيض مع ظل)", "Automatic (white with shadow)"); setTextColor(Color.WHITE) })
+        textColors.addView(RadioButton(this).apply { id = 0; text = SeeText.t(this@SettingsActivity, "تلقائي حسب خلفية الهاتف", "Automatic based on wallpaper"); setTextColor(Color.WHITE) })
         textColors.addView(RadioButton(this).apply { id = 1; text = SeeText.t(this@SettingsActivity, "أبيض", "White"); setTextColor(Color.WHITE) })
         textColors.addView(RadioButton(this).apply { id = 2; text = SeeText.t(this@SettingsActivity, "أسود", "Black"); setTextColor(Color.WHITE) })
         textColors.addView(RadioButton(this).apply { id = 3; text = SeeText.t(this@SettingsActivity, "بنفسجي", "Purple"); setTextColor(Color.WHITE) })
