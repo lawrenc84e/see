@@ -18,6 +18,7 @@ import android.os.HandlerThread
 import android.os.IBinder
 import android.os.Looper
 import android.os.SystemClock
+import android.os.PowerManager
 import android.provider.Settings
 import android.view.Gravity
 import android.view.View
@@ -61,6 +62,7 @@ class UsageOverlayService : Service() {
     @Volatile private var overlayItems: List<OverlayItem> = emptyList()
     @Volatile private var overlayForegroundPackage: String? = null
     @Volatile private var keyboardVisible = false
+    private var screenInteractive = true
     private val keyboardPackages: Set<String> by lazy {
         (getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager).enabledInputMethodList.map { it.packageName }.toSet()
     }
@@ -86,6 +88,7 @@ class UsageOverlayService : Service() {
         super.onCreate()
         createNotification()
         windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
+        screenInteractive = (getSystemService(POWER_SERVICE) as PowerManager).isInteractive
         database = UsageDatabase(this)
         loadToday()
         workerThread = HandlerThread("SeeUsageTracker").apply { start() }
@@ -322,9 +325,20 @@ class UsageOverlayService : Service() {
 
         while (events.hasNextEvent()) {
             events.getNextEvent(event)
-            val pkg = event.packageName ?: continue
             val timestamp = event.timeStamp
             val eventElapsed = (SystemClock.elapsedRealtime() - (now - timestamp)).coerceAtLeast(0L)
+            when (event.eventType) {
+                UsageEvents.Event.SCREEN_NON_INTERACTIVE -> {
+                    screenInteractive = false
+                    closeForeground(timestamp, eventElapsed)
+                    continue
+                }
+                UsageEvents.Event.SCREEN_INTERACTIVE -> {
+                    screenInteractive = true
+                    continue
+                }
+            }
+            val pkg = event.packageName ?: continue
             if (pkg in keyboardPackages) {
                 when (event.eventType) {
                     UsageEvents.Event.MOVE_TO_FOREGROUND, UsageEvents.Event.ACTIVITY_RESUMED -> keyboardVisible = true
