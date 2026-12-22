@@ -13,6 +13,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.os.SystemClock
 import android.provider.Settings
 import android.view.Gravity
 import android.view.View
@@ -32,6 +33,7 @@ class UsageOverlayService : Service() {
     private var windowManager: WindowManager? = null
     private var foregroundPackage: String? = null
     private var foregroundSince = 0L
+    private var foregroundSinceElapsed = 0L
     private var lastEventQuery = 0L
     private var storedDay = ""
     private val totals = linkedMapOf<String, Long>()
@@ -115,6 +117,11 @@ class UsageOverlayService : Service() {
             }
             foregroundPackage = prefs.getString("foreground_package", null)
             foregroundSince = prefs.getLong("foreground_since", 0L)
+            foregroundSinceElapsed = prefs.getLong("foreground_since_elapsed", 0L)
+            if (foregroundPackage != null && foregroundSinceElapsed > SystemClock.elapsedRealtime()) {
+                foregroundSince = System.currentTimeMillis()
+                foregroundSinceElapsed = SystemClock.elapsedRealtime()
+            }
         }
         if (lastEventQuery <= 0L) lastEventQuery = maxOf(startOfToday(), System.currentTimeMillis() - 60_000L)
     }
@@ -128,6 +135,7 @@ class UsageOverlayService : Service() {
             .putLong("last_event_query", lastEventQuery)
             .putString("foreground_package", foregroundPackage)
             .putLong("foreground_since", foregroundSince)
+            .putLong("foreground_since_elapsed", foregroundSinceElapsed)
         edit.apply()
     }
 
@@ -136,14 +144,17 @@ class UsageOverlayService : Service() {
         if (storedDay == key) return
         val midnight = startOfToday(now)
         val activePackage = foregroundPackage
-        if (activePackage != null && foregroundSince > 0L && midnight > foregroundSince) {
-            totals[activePackage] = (totals[activePackage] ?: 0L) + (midnight - foregroundSince)
+        val elapsedNow = SystemClock.elapsedRealtime()
+        val midnightElapsed = (elapsedNow - (now - midnight)).coerceAtLeast(0L)
+        if (activePackage != null && foregroundSinceElapsed > 0L && midnightElapsed > foregroundSinceElapsed) {
+            totals[activePackage] = (totals[activePackage] ?: 0L) + (midnightElapsed - foregroundSinceElapsed)
         }
         database.saveDay(storedDay, totals, lastUsed)
         totals.clear()
         lastUsed.clear()
         recency.clear()
         foregroundSince = if (activePackage != null) midnight else 0L
+        foregroundSinceElapsed = if (activePackage != null) midnightElapsed else 0L
         storedDay = key
     }
 
@@ -153,14 +164,15 @@ class UsageOverlayService : Service() {
         while (recency.size > 5) recency.removeAt(recency.lastIndex)
     }
 
-    private fun closeForeground(at: Long) {
+    private fun closeForeground(at: Long, atElapsed: Long = SystemClock.elapsedRealtime()) {
         val pkg = foregroundPackage ?: return
-        if (foregroundSince > 0L) {
-            val duration = (at - foregroundSince).coerceAtLeast(0L)
+        if (foregroundSinceElapsed > 0L) {
+            val duration = (atElapsed - foregroundSinceElapsed).coerceAtLeast(0L)
             if (duration > 0L) totals[pkg] = (totals[pkg] ?: 0L) + duration
         }
         foregroundPackage = null
         foregroundSince = 0L
+        foregroundSinceElapsed = 0L
     }
 
     private fun pollUsage() {
@@ -176,8 +188,9 @@ class UsageOverlayService : Service() {
             events.getNextEvent(event)
             val pkg = event.packageName ?: continue
             val timestamp = event.timeStamp
+            val eventElapsed = (SystemClock.elapsedRealtime() - (now - timestamp)).coerceAtLeast(0L)
             if (pkg in homePackages) {
-                closeForeground(timestamp)
+                closeForeground(timestamp, eventElapsed)
                 continue
             }
             if (pkg in excluded) continue
@@ -185,18 +198,22 @@ class UsageOverlayService : Service() {
                 UsageEvents.Event.MOVE_TO_FOREGROUND,
                 UsageEvents.Event.ACTIVITY_RESUMED -> {
                     if (foregroundPackage != pkg) {
-                        closeForeground(timestamp)
+                        closeForeground(timestamp, eventElapsed)
                         foregroundPackage = pkg
                         foregroundSince = maxOf(timestamp, todayStart)
-                    } else if (foregroundSince <= 0L) {
+                        foregroundSinceElapsed = if (timestamp < todayStart) {
+                            (eventElapsed - (todayStart - timestamp)).coerceAtLeast(0L)
+                        } else eventElapsed
+                    } else if (foregroundSinceElapsed <= 0L) {
                         foregroundSince = maxOf(timestamp, todayStart)
+                        foregroundSinceElapsed = eventElapsed
                     }
                     addToRecency(pkg)
                     lastUsed[pkg] = timestamp
                 }
                 UsageEvents.Event.MOVE_TO_BACKGROUND,
                 UsageEvents.Event.ACTIVITY_PAUSED -> {
-                    if (foregroundPackage == pkg) closeForeground(timestamp)
+                    if (foregroundPackage == pkg) closeForeground(timestamp, eventElapsed)
                 }
             }
         }
@@ -254,8 +271,8 @@ class UsageOverlayService : Service() {
                     layoutParams = LinearLayout.LayoutParams(dp(42), dp(42))
                 })
             }
-            val active = if (foregroundPackage == pkg && foregroundSince > 0L) {
-                (System.currentTimeMillis() - foregroundSince).coerceAtLeast(0L)
+            val active = if (foregroundPackage == pkg && foregroundSinceElapsed > 0L) {
+                (SystemClock.elapsedRealtime() - foregroundSinceElapsed).coerceAtLeast(0L)
             } else 0L
             val minutes = ((totals[pkg] ?: 0L) + active) / 60_000L
             val label = if (minutes < 60L) {
