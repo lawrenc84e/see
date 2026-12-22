@@ -67,6 +67,24 @@ class UsageDatabase(context: Context) : SQLiteOpenHelper(context, "see_usage.db"
         return rows
     }
 
+
+    fun readRange(startDay: String, endDay: String): List<DailyUsageRow> {
+        val rows = mutableListOf<DailyUsageRow>()
+        readableDatabase.rawQuery(
+            """SELECT package_name, SUM(duration_ms), MAX(last_used_ms)
+               FROM daily_usage
+               WHERE day_key BETWEEN ? AND ?
+               GROUP BY package_name
+               ORDER BY SUM(duration_ms) DESC""".trimIndent(),
+            arrayOf(startDay, endDay)
+        ).use { cursor ->
+            while (cursor.moveToNext()) {
+                rows += DailyUsageRow(cursor.getString(0), cursor.getLong(1), cursor.getLong(2))
+            }
+        }
+        return rows
+    }
+
     fun deletePackage(packageName: String) {
         writableDatabase.delete("daily_usage", "package_name = ?", arrayOf(packageName))
     }
