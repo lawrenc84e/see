@@ -64,6 +64,10 @@ class MainActivity : ComponentActivity() {
             setOnClickListener { startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName"))) }
         })
         root.addView(Button(this).apply {
+            text = "الإعدادات"
+            setOnClickListener { startActivity(Intent(this@MainActivity, SettingsActivity::class.java)) }
+        })
+        root.addView(Button(this).apply {
             text = "سجل الاستخدام"
             setOnClickListener { startActivity(Intent(this@MainActivity, UsageHistoryActivity::class.java)) }
         })
