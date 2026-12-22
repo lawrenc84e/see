@@ -306,7 +306,7 @@ class UsageOverlayService : Service() {
             val item = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
-                setPadding(itemGap / 2, 0, itemGap / 2, 0)
+                setPadding(dp(itemGap / 2), 0, dp(itemGap / 2), 0)
             }
             val icon = try {
                 packageManager.getApplicationIcon(pkg)
