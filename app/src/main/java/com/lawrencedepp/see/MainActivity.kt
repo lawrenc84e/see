@@ -111,6 +111,7 @@ class MainActivity : ComponentActivity() {
                 append("إشعارات الخدمة: ").append(if (hasNotificationPermission()) "مفعّلة" else "مطلوبة")
                 append("\nإحصاءات الاستخدام: ").append(if (hasUsageAccess()) "مفعّلة" else "مطلوبة")
                 append("\nالظهور فوق التطبيقات: ").append(if (Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(this@MainActivity)) "مفعّلة" else "مطلوبة")
+                append("\nرصد تشغيل الوسائط بالخلفية: ").append(if (hasMediaAccess()) "مفعّل" else "مطلوب")
             }
             textSize = 14f
             setTextColor(Color.WHITE)
