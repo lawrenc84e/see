@@ -91,6 +91,8 @@ class UsageDatabase(context: Context) : SQLiteOpenHelper(context, "see_usage.db"
 
     fun deleteRange(startDay: String, endDay: String) {
         writableDatabase.delete("daily_usage", "day_key BETWEEN ? AND ?", arrayOf(startDay, endDay))
+        val today = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
+        if (today >= startDay && today <= endDay) requestCurrentDayReset()
     }
 
     fun deleteBefore(dayKey: String) {
@@ -99,6 +101,12 @@ class UsageDatabase(context: Context) : SQLiteOpenHelper(context, "see_usage.db"
 
     fun deleteAll() {
         writableDatabase.delete("daily_usage", null, null)
+        requestCurrentDayReset()
+    }
+
+    private fun requestCurrentDayReset() {
+        val prefs = context.getSharedPreferences("usage_data", Context.MODE_PRIVATE)
+        prefs.edit().putLong("clear_generation", prefs.getLong("clear_generation", 0L) + 1L).apply()
     }
 
     fun closeDatabase() = close()
