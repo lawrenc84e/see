@@ -10,6 +10,7 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.activity.ComponentActivity
@@ -232,6 +233,19 @@ class UsageHistoryActivity : ComponentActivity() {
                 setTextColor(ContextCompat.getColor(this@UsageHistoryActivity, R.color.see_secondary_text))
             })
             content.addView(item)
+            val dashboard = getSharedPreferences("see_settings", MODE_PRIVATE).getInt("stats_design", 1) == 2
+            if (dashboard) {
+                val share = if (total > 0L) (row.durationMs * 100L / total).toInt().coerceIn(0, 100) else 0
+                content.addView(ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+                    max = 100
+                    progress = share
+                    progressTintList = android.content.res.ColorStateList.valueOf(
+                        ContextCompat.getColor(this@UsageHistoryActivity, R.color.see_accent)
+                    )
+                }, LinearLayout.LayoutParams(-1, dp(5)).apply {
+                    bottomMargin = dp(8)
+                })
+            }
             content.addView(android.view.View(this).apply {
                 setBackgroundColor(0x33FFFFFF)
             }, LinearLayout.LayoutParams(-1, dp(1)))
