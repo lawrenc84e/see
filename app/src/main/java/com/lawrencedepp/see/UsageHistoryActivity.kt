@@ -138,7 +138,7 @@ class UsageHistoryActivity : ComponentActivity() {
                 previousStart.add(Calendar.DAY_OF_MONTH, -7)
                 previousEnd.timeInMillis = end.timeInMillis
                 previousEnd.add(Calendar.DAY_OF_MONTH, -7)
-                dateButton.text = SeeText.t(this@UsageHistoryActivity, "الأسبوع: ${displayDate(start.time)} – ${displayDate(end.time)}", "Week: ${displayDate.format(start.time)} – ${displayDate.format(end.time)}")
+                dateButton.text = SeeText.t(this@UsageHistoryActivity, "الأسبوع: ${displayDate(start.time)} – ${displayDate(end.time)}", "Week: ${displayDate(start.time)} – ${displayDate(end.time)}")
             }
             2 -> {
                 start.set(Calendar.DAY_OF_MONTH, 1)
