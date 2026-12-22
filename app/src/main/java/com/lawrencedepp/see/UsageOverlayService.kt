@@ -185,7 +185,7 @@ class UsageOverlayService : Service() {
         val playingPackages = try {
             if (!MediaAccess.isGranted(this)) emptySet()
             else {
-                val manager = getSystemService("media_session") ?: return emptySet()
+                val manager = getSystemService("media_session") ?: throw IllegalStateException("Media session service unavailable")
                 @Suppress("UNCHECKED_CAST")
                 val controllers = manager.javaClass
                     .getMethod("getActiveSessions", ComponentName::class.java)
