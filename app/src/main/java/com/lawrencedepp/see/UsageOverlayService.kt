@@ -348,6 +348,17 @@ class UsageOverlayService : Service() {
             }
             clearGeneration = currentGeneration
         }
+        val usagePrefs = getSharedPreferences("usage_data", Context.MODE_PRIVATE)
+        val removedPackages = usagePrefs.getStringSet("removed_packages", emptySet())?.toSet().orEmpty()
+        if (removedPackages.isNotEmpty()) {
+            removedPackages.forEach { pkg ->
+                totals.remove(pkg)
+                lastUsed.remove(pkg)
+                recency.remove(pkg)
+                mediaCheckpoints.remove(pkg)
+            }
+            usagePrefs.edit().remove("removed_packages").apply()
+        }
         if (now - lastInstalledRefresh >= 30_000L) {
             val installed = packageManager.getInstalledApplications(0).map { it.packageName }.toSet()
             val removed = totals.keys.filter { it !in installed }
