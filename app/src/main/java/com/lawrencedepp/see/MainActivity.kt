@@ -1,7 +1,6 @@
 package com.lawrencedepp.see
 
 import android.Manifest
-import android.telephony.TelephonyManager
 import android.app.AppOpsManager
 import android.content.Context
 import android.content.Intent
