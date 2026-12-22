@@ -46,10 +46,10 @@ class UsageHistoryActivity : ComponentActivity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(18), dp(24), dp(18), dp(18))
             setBackgroundColor(ContextCompat.getColor(this@UsageHistoryActivity, R.color.see_background))
-            layoutDirection = android.view.View.LAYOUT_DIRECTION_LOCALE
+            layoutDirection = SeeText.layoutDirection(this@UsageHistoryActivity)
         }
         root.addView(TextView(this).apply {
-            text = "إحصائيات الاستخدام"
+            text = SeeText.t(this@UsageHistoryActivity, "إحصائيات الاستخدام", "Usage statistics")
             textSize = 25f
             setTextColor(ContextCompat.getColor(this@UsageHistoryActivity, R.color.see_text))
         })
@@ -57,7 +57,7 @@ class UsageHistoryActivity : ComponentActivity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
         }
-        listOf("يومي", "أسبوعي", "شهري").forEachIndexed { index, label ->
+        listOf(SeeText.t(this@UsageHistoryActivity, "يومي", "Day"), SeeText.t(this@UsageHistoryActivity, "أسبوعي", "Week"), SeeText.t(this@UsageHistoryActivity, "شهري", "Month")).forEachIndexed { index, label ->
             modes.addView(Button(this).apply {
                 text = label
                 setOnClickListener {
@@ -76,20 +76,20 @@ class UsageHistoryActivity : ComponentActivity() {
         }
         root.addView(dateButton)
         root.addView(Button(this).apply {
-            text = "حذف سجل هذه الفترة"
+            text = SeeText.t(this@UsageHistoryActivity, "حذف سجل هذه الفترة", "Delete this period")
             setOnClickListener {
                 AlertDialog.Builder(this@UsageHistoryActivity)
-                    .setTitle("حذف السجل؟")
-                    .setMessage("سيتم حذف بيانات الفترة المعروضة فقط.")
-                    .setNegativeButton("إلغاء", null)
-                    .setPositiveButton("حذف") { _, _ ->
+                    .setTitle(SeeText.t(this@UsageHistoryActivity, "حذف السجل؟", "Delete records?"))
+                    .setMessage(SeeText.t(this@UsageHistoryActivity, "سيتم حذف بيانات الفترة المعروضة فقط.", "Only the displayed period will be deleted."))
+                    .setNegativeButton(SeeText.t(this@UsageHistoryActivity, "إلغاء", "Cancel"), null)
+                    .setPositiveButton(SeeText.t(this@UsageHistoryActivity, "حذف", "Delete")) { _, _ ->
                         database.deleteRange(periodStartKey, periodEndKey)
                         loadPeriod()
                     }.show()
             }
         })
         search = EditText(this).apply {
-            hint = "ابحث عن تطبيق"
+            hint = SeeText.t(this@UsageHistoryActivity, "ابحث عن تطبيق", "Search apps")
             textSize = 15f
             isSingleLine = true
             setTextColor(ContextCompat.getColor(this@UsageHistoryActivity, R.color.see_text))
@@ -138,7 +138,7 @@ class UsageHistoryActivity : ComponentActivity() {
                 previousStart.add(Calendar.DAY_OF_MONTH, -7)
                 previousEnd.timeInMillis = end.timeInMillis
                 previousEnd.add(Calendar.DAY_OF_MONTH, -7)
-                dateButton.text = "الأسبوع: ${displayDate.format(start.time)} – ${displayDate.format(end.time)}"
+                dateButton.text = SeeText.t(this@UsageHistoryActivity, "الأسبوع: ${displayDate.format(start.time)} – ${displayDate.format(end.time)}", "Week: ${displayDate.format(start.time)} – ${displayDate.format(end.time)}")
             }
             2 -> {
                 start.set(Calendar.DAY_OF_MONTH, 1)
@@ -148,7 +148,7 @@ class UsageHistoryActivity : ComponentActivity() {
                 previousStart.set(Calendar.DAY_OF_MONTH, 1)
                 previousEnd.timeInMillis = previousStart.timeInMillis
                 previousEnd.set(Calendar.DAY_OF_MONTH, previousEnd.getActualMaximum(Calendar.DAY_OF_MONTH))
-                dateButton.text = "الشهر: ${SimpleDateFormat("MMMM yyyy", Locale.getDefault()).format(start.time)}"
+                dateButton.text = SeeText.t(this@UsageHistoryActivity, "الشهر: ${SimpleDateFormat("MMMM yyyy", Locale.getDefault()).format(start.time)}", "Month: ${SimpleDateFormat("MMMM yyyy", Locale.ENGLISH).format(start.time)}")
             }
             else -> {
                 dateButton.text = displayDate.format(selectedDay.time)
@@ -180,14 +180,14 @@ class UsageHistoryActivity : ComponentActivity() {
         val total = rows.sumOf { it.durationMs }
         val change = if (previousTotal > 0L) ((total - previousTotal).toDouble() / previousTotal * 100.0) else null
         content.addView(TextView(this).apply {
-            text = "إجمالي الاستخدام: ${formatDuration(total)}"
+            text = SeeText.t(this@UsageHistoryActivity, "إجمالي الاستخدام: ${formatDuration(total)}", "Total usage: ${formatDuration(total)}")
             textSize = 18f
             setTextColor(ContextCompat.getColor(this@UsageHistoryActivity, R.color.see_text))
             setPadding(0, dp(18), 0, dp(4))
         })
         content.addView(TextView(this).apply {
-            text = if (change == null) "لا تتوفر بيانات للفترة السابقة" else {
-                val direction = if (change > 0) "ارتفاع" else if (change < 0) "انخفاض" else "دون تغيير"
+            text = if (change == null) SeeText.t(this@UsageHistoryActivity, "لا تتوفر بيانات للفترة السابقة", "No data for the previous period") else {
+                val direction = if (change > 0) SeeText.t(this@UsageHistoryActivity, "ارتفاع", "Increase") else if (change < 0) SeeText.t(this@UsageHistoryActivity, "انخفاض", "Decrease") else SeeText.t(this@UsageHistoryActivity, "دون تغيير", "No change")
                 "$direction ${kotlin.math.abs(change).toInt()}٪ مقارنة بالفترة السابقة"
             }
             textSize = 13f
@@ -196,7 +196,7 @@ class UsageHistoryActivity : ComponentActivity() {
         })
         if (visible.isEmpty()) {
             content.addView(TextView(this).apply {
-                text = if (rows.isEmpty()) "لا توجد بيانات لهذه الفترة" else "لا توجد نتائج"
+                text = if (rows.isEmpty()) SeeText.t(this@UsageHistoryActivity, "لا توجد بيانات لهذه الفترة", "No data for this period") else SeeText.t(this@UsageHistoryActivity, "لا توجد نتائج", "No results")
                 textSize = 15f
                 setTextColor(ContextCompat.getColor(this@UsageHistoryActivity, R.color.see_secondary_text))
                 setPadding(0, dp(24), 0, dp(24))
@@ -254,7 +254,7 @@ class UsageHistoryActivity : ComponentActivity() {
 
     private fun formatDuration(ms: Long): String {
         val minutes = ms.coerceAtLeast(0L) / 60_000L
-        return if (minutes < 60L) "${minutes}د" else "${minutes / 60}س ${minutes % 60}د"
+        return if (minutes < 60L) SeeText.t(this, "${minutes}د", "${minutes}m") else SeeText.t(this, "${minutes / 60}س ${minutes % 60}د", "${minutes / 60}h ${minutes % 60}m")
     }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
