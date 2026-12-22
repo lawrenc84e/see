@@ -19,6 +19,8 @@ import android.os.IBinder
 import android.os.Looper
 import android.os.SystemClock
 import android.os.PowerManager
+import android.telephony.TelephonyManager
+import android.content.pm.PackageManager
 import android.provider.Settings
 import android.view.Gravity
 import android.view.View
@@ -62,6 +64,7 @@ class UsageOverlayService : Service() {
     @Volatile private var overlayItems: List<OverlayItem> = emptyList()
     @Volatile private var overlayForegroundPackage: String? = null
     @Volatile private var keyboardVisible = false
+    @Volatile private var callActive = false
     private var screenInteractive = true
     private val keyboardPackages: Set<String> by lazy {
         (getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager).enabledInputMethodList.map { it.packageName }.toSet()
@@ -290,8 +293,23 @@ class UsageOverlayService : Service() {
         foregroundSinceElapsed = 0L
     }
 
+
+    private fun updateCallState() {
+        if (!packageManager.hasSystemFeature(PackageManager.FEATURE_TELEPHONY) ||
+            checkSelfPermission(android.Manifest.permission.READ_PHONE_STATE) != PackageManager.PERMISSION_GRANTED) {
+            callActive = false
+            return
+        }
+        callActive = try {
+            (getSystemService(TELEPHONY_SERVICE) as TelephonyManager).callState != TelephonyManager.CALL_STATE_IDLE
+        } catch (_: Exception) {
+            false
+        }
+    }
+
     private fun pollUsage() {
         val now = System.currentTimeMillis()
+        updateCallState()
         rollDayIfNeeded(now)
         val currentGeneration = getSharedPreferences("usage_data", Context.MODE_PRIVATE).getLong("clear_generation", 0L)
         if (currentGeneration != clearGeneration) {
@@ -474,7 +492,7 @@ class UsageOverlayService : Service() {
             view.addView(item)
         }
         val hideForCurrentApp = overlayForegroundPackage in hiddenOverlayPackages()
-        view.visibility = if (overlayItems.isEmpty() || !overlayPrefs.getBoolean("overlay_enabled", true) || hideForCurrentApp || keyboardVisible) View.GONE else View.VISIBLE
+        view.visibility = if (overlayItems.isEmpty() || !overlayPrefs.getBoolean("overlay_enabled", true) || hideForCurrentApp || keyboardVisible || callActive) View.GONE else View.VISIBLE
         val params = view.layoutParams as? WindowManager.LayoutParams
         if (params != null) {
             val landscape = resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
